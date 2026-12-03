@@ -2,6 +2,7 @@ import 'server-only';
 import { lookupPublisherItem } from './publisher-wire.server';
 import { openOpportunities } from './opportunity-board';
 import type { FlyerItem } from './flyer';
+import {dispatches,wireSection} from './desk-sections';
 import { deskBrief } from './news-desk';
 
 // The browser supplies a lookup key only. Never fetch a user-supplied article or image.
@@ -16,8 +17,8 @@ export async function publisherCard(key:string):Promise<FlyerItem|null> {
   const row=await lookupPublisherItem(key);
   if(!row)return null;
   const lead=row.desk==='Opportunity reports';
-  return {id:key,source_id:'publisher-wire',source_kind:lead?'opportunities':'news',title:row.title,
-    category:lead?'opportunities':'news',published_at:row.published,source_label:row.publisher,university_name:'',
+  return {id:key,source_id:dispatches.some(d=>d.url===key) && lead?'issuer-notice':'publisher-wire',source_kind:lead?'opportunities':'news',title:row.title,
+    category:wireSection(row),published_at:row.published,source_label:row.publisher,university_name:'',
     canonical_url:row.url,excerpt:row.summary || (lead?'Confirm eligibility and closing dates with the issuing organisation.':''),
     media_url:row.thumbnail||null,media_type:row.thumbnail?'image':null};
 }

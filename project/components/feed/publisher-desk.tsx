@@ -1,4 +1,5 @@
 import type { WireItem } from '@/lib/ai/publisher-wire';
+import {wireSection} from '@/lib/ai/desk-sections';
 import Link from 'next/link';
 import { briefHref, deskBrief } from '@/lib/ai/news-desk';
 import { CampusUpdateActions } from './campus-update-actions';
@@ -20,12 +21,12 @@ function WireActions({url,title}:{url:string;title:string}){return <CampusUpdate
 export function PublisherDesk({wire,asOf,category,search}:{wire:WireItem[];asOf:number;category:string;search:string}){
   const matches=(text:string)=>text.toLowerCase().includes(search.trim().toLowerCase());
   const results=wire.filter(s=>matches([s.title,s.desk,s.publisher].join(' ')));
-  const stories=results.filter(s=>s.desk!=='Opportunity reports');
+  const stories=results.filter(s=>s.desk!=='Opportunity reports' && (category==='all'||wireSection(s)===category));
   const opportunityReports=results.filter(s=>s.desk==='Opportunity reports');
   const notices=openOpportunities(asOf).filter(n=>matches([n.title,n.scope,n.issuer,n.detail].join(' ')));
   const links=directories.filter(d=>matches(d.label+' '+d.issuer));
   return <>
-    {(category==='all'||category==='news') && (stories.length>0 || !search) && <section aria-labelledby="press-wire" className="my-5 border-y-2 border-foreground py-4">
+    {category!=='opportunities' && (stories.length>0 || (!search && category==='all')) && <section aria-labelledby="press-wire" className="my-5 border-y-2 border-foreground py-4">
       <p className="newsroom-kicker">Ghana / World / Culture</p>
       <h2 id="press-wire" className="newsroom-headline mt-1 text-3xl">UniEco Ghana News Desk</h2>
       <p className="mt-1 text-sm text-muted-foreground">Read the latest briefs here on UniEco. Times in Ghana.</p>

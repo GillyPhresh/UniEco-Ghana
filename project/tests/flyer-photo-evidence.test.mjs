@@ -52,7 +52,7 @@ test('two named public subjects can appear, but no byline, guessed face or priva
 
 test('known campus without article evidence never substitutes its landmark or a stock person', async () => {
   const v=await resolveFlyerVisual({id:'one',source_id:'academic-city',university_name:'Academic City University',title:'Robotics prize',excerpt:''},false);
-  assert.equal(v.background.description,'Editorial illustration');
+  assert.equal(v.background.description,'Illustrative photo');
   assert.deepEqual(v.portraits,[]);
 });
 

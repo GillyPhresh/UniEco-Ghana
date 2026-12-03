@@ -197,7 +197,7 @@ export function CampusUpdates({ initialItems,wire,asOf }: { initialItems?: FeedI
     {loading ? <div role="status" className="flex min-h-52 items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-5 w-5 motion-safe:animate-spin" />Loading updates…</div>
       : !items.length ? (!error && <section className="my-5 border-t-2 border-foreground/80 py-8" aria-label="No matching updates">
         <Newspaper className="mb-3 h-6 w-6 text-primary" />
-        <h2 className="newsroom-headline text-2xl">{querySearch ? 'No matching stories' : campus.startsWith('no-feed:') ? 'No publisher linked yet' : 'No stories in this section yet'}</h2>
+        <h2 className="newsroom-headline text-2xl">{querySearch ? 'No matching reviewed stories' : campus.startsWith('no-feed:') ? 'No publisher linked yet' : 'No additional reviewed stories'}</h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">{selectedLabel ? selectedLabel + ' · ' : ''}{querySearch ? 'Try a different headline or school name.' : 'Choose another section or school to keep reading.'}</p>
         {(campus !== 'all' || category !== 'all' || search) && <button type="button" className="mt-2 inline-flex min-h-[44px] items-center gap-1 text-sm font-bold text-primary hover:underline" onClick={() => { setCampus('all'); setCategory('all'); setSearch(''); setQuerySearch(''); }}><X className="h-4 w-4" />Clear filters</button>}
       </section>)

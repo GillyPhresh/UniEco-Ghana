@@ -1,3 +1,4 @@
+import type { Section } from './desk-sections';
 import {load} from 'cheerio/slim';
 import {articleIdentity,cleanArticleUrl,sourceLink} from './public-source-url';
 import {oneLine} from './update-copy';
@@ -9,10 +10,12 @@ export const wires = [
   {publisher:'BBC News', feed:'https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml', hosts:['bbc.co.uk','bbc.com'], desk:'Culture'},
   {publisher:'Opportunities for Youth', feed:'https://opportunitiesforyouth.org/feed/', hosts:['opportunitiesforyouth.org'], desk:'Opportunity reports'},
   {publisher:'DAAD Ghana', feed:'https://www.daad-ghana.org/en/feed/', hosts:['daad-ghana.org'], desk:'Opportunity reports'},
+  {publisher:'Methodist University Ghana',feed:'https://mug.edu.gh/feed/',hosts:['mug.edu.gh'],desk:'Campus'},
+  {publisher:'BBC Science',feed:'https://feeds.bbci.co.uk/news/science_and_environment/rss.xml',hosts:['bbc.co.uk','bbc.com'],desk:'Science'},
 ] as const;
-export type WireItem = {title:string; url:string; published:string; desk:string; publisher:string; thumbnail?:string; summary?:string};
+export type WireItem = {title:string; url:string; published:string; desk:string; publisher:string; thumbnail?:string; summary?:string; section?:Section};
 const feedImageHosts:Record<string,readonly string[]> = {
-  '3News':['media.3news.com','3news.com'], 'BBC News':['ichef.bbci.co.uk'],
+  'BBC Science':['ichef.bbci.co.uk'],'Methodist University Ghana':['mug.edu.gh'], '3News':['media.3news.com','3news.com'], 'BBC News':['ichef.bbci.co.uk'],
   'MyJoyOnline':['myjoyonline.com'], 'Opportunities for Youth':['opportunitiesforyouth.org'], 'DAAD Ghana':['daad-ghana.org'],
 };
 const horizon = 48*3600_000;
@@ -45,8 +48,8 @@ export function parseWire(xml:string,spec:typeof wires[number]): WireItem[] {
   });
 }
 // Interleave sources so a busy publisher can't displace the other desks.
-export function assembleWire(groups:WireItem[][],now=Date.now(),limit=16) {
-  const fresh=groups.map(g=>g.filter(x=>{const age=now-Date.parse(x.published);return age>=0 && age<=horizon}).sort((a,b)=>b.published.localeCompare(a.published)));
+export function assembleWire(groups:WireItem[][],now=Date.now(),limit=16,maxAge=horizon) {
+  const fresh=groups.map(g=>g.filter(x=>{const age=now-Date.parse(x.published);return age>=0 && age<=maxAge}).sort((a,b)=>b.published.localeCompare(a.published)));
   const seen=new Set<string>(), result:WireItem[]=[];
   for(let i=0;i<Math.max(0,...fresh.map(g=>g.length));i++) for(const g of fresh){
     const x=g[i]; if(!x)continue;

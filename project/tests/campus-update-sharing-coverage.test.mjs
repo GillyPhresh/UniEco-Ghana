@@ -33,7 +33,8 @@ test('campus updates produce a branded, source-attributed social flyer and story
   assert.match(flyer, /width: 1080, height: 1350/);
   assert.match(flyer, /updateSummary\(data\.excerpt, data\.title/);
   assert.match(flyer, /const source = oneLine\(data\.source_label, 85, 'Original publisher'\)/);
-  assert.match(flyer, /— \{source\}<\/span>/);
+  assert.match(flyer, /UniEco Ghana News Desk<\/span>/);
+  assert.match(flyer, /'Reporting: '\+source/);
   assert.match(detail, /openGraph: \{ type: 'article'/);
   assert.match(detail, /api\/campus-feed\/alert-card\?id=/);
   assert.match(detail, /alternates: \{ canonical: url \}/);
@@ -52,7 +53,7 @@ test('news flyers place the transparent official logo as a light top-left waterm
   assert.match(flyer, /uniecoghana\.com/);
   assert.match(flyer, /@uniecoghana/);
   assert.match(flyer, /cx="12" cy="12" r="9\.25"/);
-  assert.match(flyer, /Pictured: \{portraitNames\}[\s\S]*— \{source\}/);
+  assert.match(flyer, /Pictured: \{portraitNames\}[\s\S]*UniEco Ghana News Desk/);
   assert.match(flyer, /<svg aria-hidden="true" width=\{19\} height=\{19\} viewBox="0 0 24 24">/);
   assert.doesNotMatch(flyer, /width: 19, height: 65/);
 });

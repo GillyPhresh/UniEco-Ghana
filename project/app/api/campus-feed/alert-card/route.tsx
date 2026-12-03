@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import {dispatchPhoto} from '@/lib/ai/desk-sections';
 import { campusFeedUuid } from '@/lib/ai/research-catalog';
 import { renderUpdateFlyer, renderUpdatePhoto } from '@/lib/ai/flyer';
 
@@ -31,6 +32,8 @@ export async function GET(request: Request) {
     .select('source_kind').eq('source_id', data.source_id).maybeSingle();
   if (sourceError || !source) return new Response('Flyer temporarily unavailable.', { status: 503, headers });
   const flyerItem = { ...data, source_kind: source.source_kind };
+  const original=dispatchPhoto(data.canonical_url);
+  if(original)return cardResponse({...flyerItem,media_url:original,media_type:'image'},params);
   if(source.source_kind!=='campus' && (!data.media_url || data.media_type!=='image')){
     const {withWirePhoto}=await import('@/lib/ai/story-photo-wire.server');
     return cardResponse(await withWirePhoto(flyerItem),params);

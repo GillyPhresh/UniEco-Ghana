@@ -177,7 +177,7 @@ export async function renderUpdateFlyer(data: FlyerItem, options: UpdateFlyerOpt
         {summary && <span style={{ marginTop: 12, fontSize: 26, color: '#444444', lineHeight: 1.2, wordBreak: 'break-word' }}>{summary}</span>}
         <div style={{ ...col, alignItems: 'flex-end', justifyContent: 'flex-end', flexGrow: 1, width: '100%', minHeight: 88, marginTop: 12, gap: 4, textAlign: 'right' }}>
             {portraitNames && <span style={{ fontSize: 18, color: newsInk }}>Pictured: {portraitNames}</span>}
-            <span style={{ color: newsRed, fontSize: 25, fontWeight: 700 }}>— {source}</span>
+            <span style={{ color: newsRed, fontSize: 25, fontWeight: 700 }}>UniEco Ghana News Desk</span>
         </div>
       </div>
       <div style={{ ...col, width: '100%', flexShrink: 0, background: '#e5e5e3', borderTop: '2px solid #c8c8c5', padding: '10px 62px 12px', gap: 5 }}>
@@ -193,7 +193,7 @@ export async function renderUpdateFlyer(data: FlyerItem, options: UpdateFlyerOpt
             <span style={{ fontSize: 15, fontWeight: 700 }}>@uniecoghana</span>
           </div>
         </div>
-        <span style={{ fontSize: 13, color: '#474747' }}>{photoNote}{visual.background.credit}{portraitCredits ? ' · Portraits: ' + portraitCredits : ''}{requiresCreditLink ? ' · CC BY 4.0 · Full credits on UniEco' : ''}</span>
+        <span style={{ fontSize: 13, color: '#474747' }}>{source !== 'UniEco Ghana News Desk' ? 'Reporting: '+source+' · ' : ''}{photoNote}{visual.background.credit}{portraitCredits ? ' · Portraits: ' + portraitCredits : ''}{requiresCreditLink ? ' · CC BY 4.0 · Full credits on UniEco' : ''}</span>
       </div>
     </div>, { ...updateCardSize, headers, ...(fonts.length ? { fonts } : {}) },
   );

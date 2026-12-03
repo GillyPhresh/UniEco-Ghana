@@ -90,7 +90,7 @@ test('a bundled gallery asset can represent a story only after its exact source 
 
 test('concurrent flyers wait for real source photos instead of silently caching generic fallbacks', async () => {
   // MyJoyOnline's GRIDCo lead is a genuine 500 × 308 editorial photograph.
-  const raster = await sharp({ create: { width: 500, height: 308, channels: 3, background: '#348571' } }).jpeg().toBuffer();
+  const raster = await sharp({ create: { width: 900, height: 650, channels: 3, background: '#348571' } }).jpeg().toBuffer();
   let active = 0;
   let peak = 0;
   const visited = [];
@@ -119,25 +119,25 @@ test('concurrent flyers wait for real source photos instead of silently caching 
   }
 });
 
-test('unknown schools receive a neutral labeled illustration rather than a Legon landmark', async () => {
+test('unknown schools receive a labeled editorial photo rather than a Legon landmark', async () => {
   const { resolveFlyerVisual } = testModules()('lib/ai/flyer-media.ts');
   const result = await resolveFlyerVisual({ id: 'unknown', title: 'Campus notice', excerpt: '', university_name: 'Unknown College' }, false);
-  assert.equal(result.background.description, 'Editorial illustration');
+  assert.equal(result.background.description, 'Illustrative photo');
   assert.doesNotMatch(result.background.credit + result.background.description, /Legon|Balme|Maxx/);
 });
 
-test('general-news and scholarship flyers use editorial artwork instead of an unrelated campus photograph', async () => {
+test('general-news and scholarship flyers use labelled still-life photos instead of an unrelated campus photograph', async () => {
   const { resolveFlyerVisual } = testModules()('lib/ai/flyer-media.ts');
   for (const source_kind of ['news', 'opportunities']) {
     const result = await resolveFlyerVisual({ id: 'national-' + source_kind, source_kind, source_label: 'Official source',
       title: 'Current public update', excerpt: '', university_name: 'Ghana' }, false);
-    assert.equal(result.background.description, 'Editorial illustration');
-    assert.equal(result.background.credit, 'UniEco Ghana');
+    assert.equal(result.background.description, 'Illustrative photo');
+    assert.match(result.background.credit,/Pexels/);
     const image = Buffer.from(result.background.src.split(',')[1], 'base64');
     const metadata = await sharp(image).metadata();
     assert.equal(metadata.width, 1080);
     assert.equal(metadata.height, 852);
-    assert.doesNotMatch(result.background.description, /Photo|campus/i);
+    assert.doesNotMatch(result.background.description, /campus/i);
   }
 });
 

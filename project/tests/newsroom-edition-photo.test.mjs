@@ -48,7 +48,7 @@ test('real raster export uses the exact cleared source photo and prints its cred
 });
 test('every desk exports a portrait JPEG with the resolved visual embedded, even without a source photo',async()=>{
  const use=testModules({'./publisher-policy':{loadPublisherPolicy:async()=>{throw Error('No verified image')}}});
- for(const [title,category,kind] of [['World leaders meet','news','illustration'],['Premature BECE: assessment of candidates','news','illustrative'],['Graduate scholarship in Ghana','opportunities','illustrative'],['Campus notice','events','illustration']]){
+ for(const [title,category,kind] of [['World leaders meet','news','illustrative'],['Premature BECE: assessment of candidates','news','illustrative'],['Graduate scholarship in Ghana','opportunities','illustrative'],['Campus notice','events','illustrative']]){
    const item={...story,title,category,clearedCredit:null};
    const r=await use('lib/ai/flyer.tsx').renderUpdateFlyer(item,{format:'jpeg',download:true});
    const img=sharp(Buffer.from(await r.arrayBuffer()));
