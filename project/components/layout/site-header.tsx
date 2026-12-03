@@ -32,7 +32,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetTrigger, SheetClose } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTrigger, SheetClose, SheetTitle } from '@/components/ui/sheet';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -187,9 +187,9 @@ export function SiteHeader({ feedNavigation }: { feedNavigation?: ReactNode } = 
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 touch-manipulation rounded-lg text-muted-foreground lg:hidden" aria-label="Open navigation menu"><Menu aria-hidden="true" className="h-5 w-5" /></Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-full max-w-sm p-0">
+            <SheetContent side="right" aria-describedby={undefined} className="w-full max-w-sm p-0">
               <div className="flex h-full flex-col">
-                <div className="flex items-center justify-between border-b border-border px-5 py-4"><Logo /><SheetClose aria-label="Close menu" /></div>
+                <div className="flex items-center justify-between border-b border-border px-5 py-4"><Logo /><SheetTitle className="sr-only">UniEco navigation</SheetTitle></div>
                 <div className="border-b border-border p-4">
                   <form onSubmit={submitSearch} className="relative">
                     <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
