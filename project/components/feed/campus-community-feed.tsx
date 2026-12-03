@@ -289,6 +289,11 @@ export function CampusCommunityFeed() {
   mountedKey.current = viewKey;
   const currentView = dataKey === viewKey;
   const [clips, setClips] = useState(false);
+  useEffect(() => {
+    const resetHome = () => { setClips(false); window.scrollTo({ top: 0, behavior: 'instant' }); };
+    window.addEventListener('unieco:home-reselected', resetHome);
+    return () => window.removeEventListener('unieco:home-reselected', resetHome);
+  }, []);
   const visiblePosts = currentView ? (clips ? posts.filter(post => post.media_type === 'video') : posts) : [];
   const leadPhoto = visiblePosts[0]?.media_type === 'image' ? visiblePosts[0].id : null;
   const loadingView = loading || !currentView;
@@ -669,14 +674,12 @@ export function CampusCommunityFeed() {
   if (hasUniversity) scopes.push({ id: 'university', label: 'My campus' });
   if (canFollow) scopes.push({ id: 'following', label: 'Following' });
 
-  return (
-    <div data-campus-feed="social" className="campus-feed-surface min-h-[80dvh] bg-background [--site-header-height:calc(3.5rem+1px)]">
-      <SiteHeader feedNavigation={
+  const feedMenu = (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button type="button" aria-label={`Choose a feed, currently ${scopes.find(item => item.id === scope)?.label ?? 'Across Ghana'}`}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-foreground focus-visible:ring-2 focus-visible:ring-ring">
-              <span className="font-display text-[1.65rem] font-bold leading-none tracking-[-.075em]">UniEco</span>
+              <span className="font-display text-base lg:text-[1.65rem] font-bold leading-none tracking-[-.075em]"><span className="lg:hidden">{scopes.find(item => item.id === scope)?.label ?? 'Across Ghana'}</span><span className="hidden lg:inline">UniEco</span></span>
               <ChevronDown className="h-4 w-4 shrink-0" strokeWidth={1.85} aria-hidden="true" />
             </button>
           </DropdownMenuTrigger>
@@ -693,7 +696,10 @@ export function CampusCommunityFeed() {
             {!installed && <DropdownMenuItem disabled={installBusy} onSelect={() => void installApp()} className="min-h-11 gap-2"><Download className="h-4 w-4" aria-hidden="true" /> Install UniEco app</DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>
-      } feedControls={{create: showPostEntry ? openComposer : undefined, clips, select: next => {setClips(next); window.scrollTo({top:0,behavior:'instant'});}}} />
+  );
+  return (
+    <div data-campus-feed="social" className="campus-feed-surface min-h-[80dvh] bg-background [--site-header-height:calc(3.5rem+1px)]">
+      <SiteHeader feedNavigation={feedMenu} />
       <main id="main-content" onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} onTouchCancel={handleTouchCancel}>
       <Suspense fallback={null}><FeedPostLocation onChange={setLinkedPostId} /></Suspense>
       <div className="mx-auto grid w-full max-w-[77rem] sm:px-6 lg:grid-cols-[minmax(9rem,13rem)_minmax(0,36rem)] lg:justify-center lg:gap-10 xl:grid-cols-[minmax(10rem,13rem)_minmax(0,36rem)_minmax(13rem,16rem)]">
@@ -715,6 +721,10 @@ export function CampusCommunityFeed() {
 
         <section ref={timelineRef} className="mx-auto w-full min-w-0 max-w-[36rem] scroll-mt-[var(--site-header-height)]" aria-labelledby="campus-community-heading">
           <h1 id="campus-community-heading" className="sr-only">Campus feed</h1>
+          <div className="flex items-center justify-between gap-2 px-3 py-1 lg:hidden">
+            {feedMenu}
+            {showPostEntry && <button type="button" onClick={openComposer} aria-label="Create a campus post" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><SquarePlus aria-hidden="true" size={21}/>Create post</button>}
+          </div>
           {!clips && !authLoading && user && <CampusStories key={user.id} userId={user.id} canPost={canPost} avatar={getPublicAvatarUrl(user.profile?.avatar_url)} />}
           {clips && <h2 className="px-3 py-2 text-xl font-bold">Campus clips</h2>}
           <header className="hidden items-center justify-between gap-3 border-b border-border px-4 py-3 lg:flex">

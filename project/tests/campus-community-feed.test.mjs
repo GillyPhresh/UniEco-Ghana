@@ -42,7 +42,7 @@ test('the Home timeline uses a compact header, thumb navigation and an accessibl
   assert.doesNotMatch(nav, /data-home-feed-bottom-navigation|unieco:open-post-composer/);
   assert.match(feed, /onClick=\{openComposer\} aria-label="Create a campus post"[^]*?Create post/);
   assert.match(nav, /label: 'Shop'/);
-  assert.match(nav, /label: 'Mate'/);
+  assert.match(nav, /label: 'Campus Mate'/);
   assert.match(viewport, /querySelector\('\[data-home-feed-header\]'\)/);
   assert.match(feed, /form="campus-post-form"/);
   assert.match(feed, /<form id="campus-post-form" onSubmit=\{submitPost\}/);

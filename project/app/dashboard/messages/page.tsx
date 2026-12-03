@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth/auth-context';
+import { MobileBottomNav } from '@/components/pwa/mobile-bottom-nav';
+import { SiteHeader } from '@/components/layout/site-header';
 import { RouteGuard } from '@/lib/auth/route-guard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,8 +23,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import {
-  Archive, ArchiveRestore, ArrowUpRight, Camera, Check, ChevronLeft, Ellipsis, House, MessageCircle, MessageSquare,
-  Newspaper, Plus, Send, Search, Paperclip, MoreVertical, Star, UserRound,
+  Archive, ArchiveRestore, ArrowUpRight, Camera, Check, ChevronLeft, Ellipsis, House, MessageSquare,
+  Plus, Send, Search, Paperclip, MoreVertical, Star,
   Flag, Ban, CheckCheck, X, Image as ImageIcon, FileText, Trash2, Mic, MapPin, Store, Square,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
@@ -916,6 +918,7 @@ function MessagesContent() {
       <main id="main-content" ref={chatAppRef} data-chat-app data-chat-view={mobileShowChat ? 'conversation' : 'inbox'} className="chat-app bg-background text-foreground">
           <div className="mx-auto grid h-full min-h-0 max-w-[100rem] grid-cols-1 lg:grid-cols-[minmax(20rem,25rem)_minmax(0,1fr)]">
             <section className={`min-h-0 min-w-0 flex-col bg-background lg:border-r lg:border-border ${mobileShowChat ? 'hidden lg:flex' : 'flex'}`} aria-label="Conversations">
+              {!mobileShowChat && <div className="shrink-0 lg:hidden"><SiteHeader /></div>}
               <header className="shrink-0 px-4 pb-2 pt-2 sm:px-5">
                 <div className="flex items-center justify-between">
                   {chatFilter === 'archived' ? <button type="button" aria-label="Back to all chats" className={chatIcon} onClick={() => setChatFilter('all')}><ChevronLeft className="h-6 w-6" /></button>
@@ -1003,14 +1006,7 @@ function MessagesContent() {
                   </div>
                 )}
               </div>
-              <nav aria-label="Chat navigation" className="chat-inbox-dock shrink-0 bg-background px-3 pt-1.5">
-                <div className="mx-auto grid max-w-md grid-cols-4 items-center gap-1 rounded-full border border-border bg-muted/50 p-1">
-                  <Link href="/" className="chat-dock-item"><House className="h-[22px] w-[22px]" />Home</Link>
-                  <Link href="/updates" className="chat-dock-item"><Newspaper className="h-[22px] w-[22px]" />Updates</Link>
-                  <button type="button" aria-current="page" onClick={() => { setChatFilter('all'); setSearchQuery(''); }} className="chat-dock-item chat-filter-selected rounded-full"><MessageCircle className="h-[22px] w-[22px]" />Chats</button>
-                  <Link href="/dashboard" className="chat-dock-item"><UserRound className="h-[22px] w-[22px]" />Account</Link>
-                </div>
-              </nav>
+              <MobileBottomNav inbox />
             </section>
 
             {/* WhatsApp-style chat panel */}

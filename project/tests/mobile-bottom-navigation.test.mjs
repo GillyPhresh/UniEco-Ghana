@@ -16,9 +16,9 @@ test('mobile navigation prioritizes campus updates and keeps orders in the marke
 test('the five shared tabs retain their order and show the current section', () => {
   const items = navigation.match(/const NAV_ITEMS = \[([\s\S]*?)\] as const/)?.[1] || '';
   assert.deepEqual([...items.matchAll(/href: '([^']+)', label: '([^']+)'/g)].map(([, href, label]) => [label, href]), [
-    ['Home', '/'], ['Shop', '/marketplace'], ['Mate', '/campus-mate'], ['Updates', '/updates'], ['Account', '/dashboard'],
+    ['Home', '/'], ['Shop', '/marketplace'], ['Campus Mate', '/campus-mate'], ['Updates', '/updates'], ['Account', '/dashboard'],
   ]);
-  assert.match(navigation, /const isActive = withinSection\(pathname, item\.href\) \|\| item\.sections\.some/);
+  assert.match(navigation, /const isActive = !inbox && \(withinSection\(pathname, item\.href\) \|\| item\.sections\.some/);
   assert.match(navigation, /aria-current=\{current \|\| undefined\}/);
   assert.match(navigation, /safe-area-inset-bottom/);
   assert.match(navigation, /!user \? '\/signin\?next=%2Fdashboard' : item\.href/);

@@ -69,7 +69,8 @@ test('mobile chats own the viewport and put attachments in one accessible compos
     read('app/dashboard/messages/page.tsx'), read('app/globals.css'),
     read('components/pwa/mobile-bottom-nav.tsx'), read('components/pwa/install-prompt.tsx'),
   ]);
-  assert.doesNotMatch(page, /<SiteHeader|<Card/);
+  assert.match(page, /!mobileShowChat && <div[^>]*><SiteHeader/);
+  assert.doesNotMatch(page.slice(page.indexOf('{/* WhatsApp-style chat panel */')), /<SiteHeader|<MobileBottomNav|<Card/);
   assert.match(page, /data-chat-app data-chat-view=/);
   assert.match(page, /window\.visualViewport/);
   assert.match(css, /height: var\(--chat-viewport-height, 100dvh\)/);

@@ -15,9 +15,6 @@ import {
   Gift,
   GraduationCap,
   Heart,
-  Plus,
-  Send,
-  UserRound,
   Home,
   LayoutDashboard,
   LogOut,
@@ -65,7 +62,7 @@ const networkLinks = [
   { href: '/universities', label: 'Universities', icon: University },
 ] as const;
 
-export function SiteHeader({ feedNavigation, feedControls }: { feedNavigation?: ReactNode; feedControls?: {create?: () => void; clips: boolean; select: (clips:boolean) => void} } = {}) {
+export function SiteHeader({ feedNavigation }: { feedNavigation?: ReactNode } = {}) {
   const isFeedHeader = feedNavigation != null;
   const [scrolled, setScrolled] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -105,16 +102,9 @@ export function SiteHeader({ feedNavigation, feedControls }: { feedNavigation?: 
 
   return (
     <header data-home-feed-header={isFeedHeader ? '' : undefined} role="banner" className={`sticky top-0 z-50 w-full border-b border-border/80 transition-shadow ${isFeedHeader ? 'bg-background' : 'bg-card/95 backdrop-blur-xl'} ${!isFeedHeader && scrolled ? 'shadow-sm' : ''}`}>
-      <div className={`mx-auto flex max-w-7xl items-center gap-1 px-2 sm:gap-3 sm:px-6 ${isFeedHeader ? 'h-14' : 'h-16'}`}>
-        {feedControls && <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center justify-items-center lg:hidden [&>:first-child]:justify-self-start">
-          {feedControls.create ? <button className="grid h-11 w-11 place-items-center" aria-label="Create a campus post" onClick={feedControls.create}><Plus size={28}/></button> : <span/>}
-          {feedNavigation}
-          <div className="flex justify-self-end">
-            <Link href={user ? '/dashboard/notifications' : '/signin?next=%2Fdashboard%2Fnotifications'} aria-label={`Activity, ${unread.notifications} unread`} className="relative grid h-11 w-11 place-items-center"><Heart size={25}/>{unread.notifications>0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-rose-500"/>}</Link>
-            <Link href={user?'/dashboard/messages':'/signin?next=%2Fdashboard%2Fmessages'} aria-label={`Messages, ${unread.messages} unread`} className="relative grid h-11 w-11 place-items-center"><Send/>{unread.messages>0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-rose-500"/>}</Link>
-          </div>
-        </div>}
-        {isFeedHeader ? <div className="hidden lg:block">{feedNavigation}</div> : <Logo />}
+      <div className="mx-auto flex h-14 max-w-7xl items-center gap-1 px-2 sm:gap-3 sm:px-6 lg:h-16">
+        <Logo className={isFeedHeader ? 'lg:hidden' : undefined} />
+        {isFeedHeader && <div className="hidden lg:block">{feedNavigation}</div>}
 
         {!isFeedHeader && <form onSubmit={submitSearch} className="relative hidden min-w-0 flex-1 lg:flex lg:max-w-[24rem]">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -136,14 +126,7 @@ export function SiteHeader({ feedNavigation, feedControls }: { feedNavigation?: 
           ))}
         </nav>}
 
-        {feedControls && <nav aria-label="Mobile bottom navigation" className="fixed inset-x-0 bottom-0 grid grid-cols-5 items-center border-t border-border bg-background [padding-bottom:env(safe-area-inset-bottom)] lg:hidden [&>*]:grid [&>*]:h-12 [&>*]:min-w-0 [&>*]:place-items-center">
-          <button aria-label="Home" aria-current="page" onClick={()=>feedControls.select(false)}><Home fill="currentColor"/></button>
-          <Link href="/marketplace" aria-label="Shop"><Store/></Link>
-          <Link href="/campus-mate" aria-label="Campus Mate"><MapPinned/></Link>
-          <Link href="/updates" aria-label="Updates"><Newspaper/></Link>
-          <Link href={user?'/dashboard':'/signin?next=%2Fdashboard'} aria-label="Account"><Avatar className="h-6 w-6"><AvatarImage className="object-cover" src={getPublicAvatarUrl(user?.profile?.avatar_url)} alt=""/><AvatarFallback><UserRound size={21}/></AvatarFallback></Avatar></Link>
-        </nav>}
-        <div className={`ml-auto shrink-0 items-center gap-0 sm:gap-1.5 ${feedControls?'hidden lg:flex':'flex'}`}>
+        <div className="ml-auto flex shrink-0 items-center gap-0 sm:gap-1.5">
           <HeaderIconLink href="/search" label="Search" icon={Search} className="lg:hidden" />
           <HeaderIconLink href="/dashboard/messages" label="Messages" icon={MessageSquare} count={unread.messages} className={user ? undefined : 'lg:hidden'} />
           <HeaderIconLink href="/dashboard/notifications" label="Notifications" icon={Bell} count={unread.notifications} className={user ? undefined : 'lg:hidden'} />
@@ -256,7 +239,7 @@ export function SiteHeader({ feedNavigation, feedControls }: { feedNavigation?: 
           </Sheet>
         </div>
       </div>
-      {!isFeedHeader && <div className="ghana-stripe h-[3px] w-full" aria-hidden="true" />}
+      <div className="ghana-stripe h-[3px] w-full" aria-hidden="true" />
     </header>
   );
 }

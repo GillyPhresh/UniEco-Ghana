@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import React from 'react';
+import {createRequire} from 'node:module';
+const requireForTest=createRequire(import.meta.url);
 import {testModules} from './helpers/load-typescript.mjs';
 const read = file => readFileSync(new URL('../'+file, import.meta.url),'utf8');
 
@@ -19,14 +21,23 @@ test('the first worker claim does not interrupt an open sheet, but an actual upd
   worker.controller={};changed();assert.equal(reloads,1);
 });
 
-test('Home has a social tab bar without rendering the marketplace bar twice',()=>{
+test('Home and inbox use the same five destinations and one visible navigation bar',()=>{
   const header=read('components/layout/site-header.tsx');
-  const bar=header.slice(header.indexOf('{feedControls && <nav'),header.indexOf('</nav>}',header.indexOf('{feedControls && <nav')));
-  assert.deepEqual([...bar.matchAll(/aria-label="([^"]+)"/g)].map(m=>m[1]),['Mobile bottom navigation','Home','Shop','Campus Mate','Updates','Account']);
-  for(const action of ['feedControls.select(false)','href="/marketplace"','href="/campus-mate"','href="/updates"', "'/dashboard'","'/signin?next=%2Fdashboard'"]) assert.ok(bar.includes(action),action);
-  assert.match(read('components/pwa/mobile-bottom-nav.tsx'),/pathname === '\/' \|\| HIDDEN_SECTIONS/);
-  assert.match(header, /aria-label={`Messages, \${unread\.messages} unread`}/);
-  assert.doesNotMatch(bar,/unread\.(messages|notifications)/);
+  const inbox=read('app/dashboard/messages/page.tsx');
+  const {renderToStaticMarkup}=requireForTest('react-dom/server');
+  for(const [path,inline,user,expected] of [['/',false,null,'Home'],['/marketplace',false,{},'Shop'],['/campus-mate',false,{},'Campus Mate'],['/updates',false,{},'Updates'],['/dashboard',false,{},'Account'],['/dashboard/messages',true,{},null]]){
+    const use=testModules({'next/navigation':{usePathname:()=>path},'next/link':{__esModule:true,default:'a'},'@/lib/auth/auth-context':{useAuth:()=>({user})}});
+    const {MobileBottomNav}=use('components/pwa/mobile-bottom-nav.tsx');
+    const markup=renderToStaticMarkup(MobileBottomNav({inbox:inline}));
+    const links=[...markup.matchAll(/<a ([^>]+)>([\s\S]*?)<\/a>/g)];
+    assert.deepEqual(links.map(x=>x[2].replace(/<[^>]+>/g,'')),['Home','Shop','Campus Mate','Updates','Account']);
+    assert.deepEqual(links.filter(x=>x[1].includes('aria-current')).map(x=>x[2].replace(/<[^>]+>/g,'')),expected?[expected]:[]);
+    assert.match(links[4][1],user?/href="\/dashboard"/:/href="\/signin\?next=%2Fdashboard"/);
+    if(inline)assert.equal(MobileBottomNav({}),null,'root bar stays out of the inbox and thread');
+  }
+  assert.doesNotMatch(header,/aria-label="Mobile bottom navigation"/);
+  assert.match(inbox,/<MobileBottomNav inbox \/>/);
+  assert.doesNotMatch(inbox,/aria-label="Chat navigation"/);
 });
 
 test('reposts and private sends are explicit actions using the existing permission-checked paths',()=>{
