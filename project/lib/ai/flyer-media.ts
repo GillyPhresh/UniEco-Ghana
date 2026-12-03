@@ -8,6 +8,7 @@ import { articleIdentity, officialPublisherUrl, publisherHost } from './public-s
 import { bundledArticlePhoto } from './flyer-campus-art';
 import { storyAsset } from './story-photo';
 import { marketPhotography } from '../marketplace/photography';
+import { deskBrief } from './news-desk';
 
 export type FlyerPhoto = { src: string; description: string; credit: string; attributionRequired?: boolean };
 export type FlyerVisual = { background: FlyerPhoto; portraits: Array<FlyerPhoto & { name: string }> };
@@ -33,7 +34,7 @@ async function fetchStoryVisuals(article: URL, story: Story): Promise<PublisherV
     if(!page.indexable || page.imagesAllowed===false)return noPhotos;
     const image=sharp(page.bytes,{limitInputPixels:16_000_000,pages:1,failOn:'warning'});
     const meta=await image.metadata();
-    if(!meta.format || !formats.includes(meta.format)||!meta.width||!meta.height||meta.width<170||meta.height<100||(meta.pages||1)>1)return noPhotos;
+    if(!meta.format || !formats.includes(meta.format)||!meta.width||!meta.height||meta.width<640||meta.height<400||(meta.pages||1)>1)return noPhotos;
     const bytes=await image.timeout({seconds:2}).rotate().resize({width:1080,height:852,fit:'inside',withoutEnlargement:true}).jpeg({quality:89}).toBuffer();
     return {background:{src:jpeg(bytes),description:'Publisher photo',credit:story.clearedCredit},portraits:[]};
   }
@@ -106,6 +107,11 @@ function publisherVisuals(story: Story): Promise<PublisherVisual> {
 }
 
 export async function resolveFlyerVisual(story: Story, allowPublisher = true): Promise<FlyerVisual> {
+  const desk=story.source_id==='unieco-desk' && deskBrief(story.id);
+  if(desk && desk.source===story.canonical_url) {
+    const bytes=await readFile(join(process.cwd(),'public',desk.image));
+    return {background:{src:jpeg(bytes),description:'Publisher photo',credit:desk.credit+' · Cropped',attributionRequired:true},portraits:[]};
+  }
   const featured = allowPublisher ? await publisherVisuals(story) : noPhotos;
   if (featured.background) return { background: featured.background, portraits: featured.portraits };
   if (story.licensedOnly) {

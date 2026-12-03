@@ -5,6 +5,7 @@ import { Download, Link2, Loader2, Share2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth/auth-context';
 import { FlyerPhotoPermission } from './flyer-photo-permission';
+import { briefHref } from '@/lib/ai/news-desk';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
@@ -102,7 +103,7 @@ export function CampusUpdateActions({ id, title, publisher=false, preload = fals
   };
 
   const copyLink = async () => {
-    const url = publisher ? id : new URL('/updates/' + encodeURIComponent(id), window.location.origin).href;
+    const url = new URL(publisher ? briefHref(id) : '/updates/' + encodeURIComponent(id), window.location.origin).href;
     try { await navigator.clipboard.writeText(url); toast.success('Story link copied.'); }
     catch { setManualUrl(url); }
   };

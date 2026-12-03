@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PublisherDesk } from './publisher-desk';
 import type { WireItem } from '@/lib/ai/publisher-wire';
-import { ArrowRight, ArrowUpRight, Building2, ChevronDown, CircleAlert, ExternalLink, Loader2, Newspaper, RefreshCw, Search, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Building2, ChevronDown, CircleAlert, Loader2, Newspaper, RefreshCw, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { createClient } from '@/lib/supabase/client';
 import { CampusUpdateActions } from '@/components/feed/campus-update-actions';
@@ -261,7 +261,7 @@ function NewsHeadline({ item, summary = false }: { item: FeedItem; summary?: boo
     <h3 className="newsroom-headline mt-1 text-lg leading-tight sm:text-xl"><Link href={'/updates/' + item.id} className="hover:text-primary hover:underline">{item.title}</Link></h3>
     {excerpt && <p className="mt-2 line-clamp-2 text-sm leading-6 text-muted-foreground">{excerpt}</p>}
     <div className="mt-1 flex flex-wrap items-center gap-x-2">
-      {summary && original && <a href={original.href} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-primary hover:underline">Original source <ExternalLink className="h-3.5 w-3.5" /></a>}
+      {summary && original && <Link href={'/updates/' + item.id} className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-primary hover:underline">Read story <ArrowRight className="h-3.5 w-3.5" /></Link>}
       <CampusUpdateActions id={item.id} title={item.title} compact />
     </div>
   </article>;

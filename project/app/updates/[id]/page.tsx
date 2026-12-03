@@ -7,7 +7,6 @@ import { SiteFooter } from '@/components/layout/site-footer';
 import { CampusUpdateActions } from '@/components/feed/campus-update-actions';
 import { CampusUpdateMedia } from '@/components/feed/campus-update-media';
 import { CampusUpdatePhoto } from '@/components/feed/campus-update-photo';
-import { Button } from '@/components/ui/button';
 import { createClient } from '@/lib/supabase/server';
 import { siteConfig } from '@/lib/constants/site';
 import { publicSourceUrl } from '@/lib/ai/public-source-url';
@@ -69,16 +68,15 @@ export default async function CampusUpdateDetailPage({ params }: Props) {
           <h1 className="newsroom-headline mt-3 text-[clamp(1.85rem,5.2vw,3.75rem)] leading-[1.12]">{item.title}</h1>
           {excerpt && <p className="mt-4 max-w-3xl whitespace-pre-line text-base leading-7 text-muted-foreground sm:text-lg">{excerpt}</p>}
           <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-border py-3 text-sm text-muted-foreground">
-            <span className="font-bold text-foreground">{item.source_label}</span>{item.published_at && <><span aria-hidden="true">·</span><time dateTime={item.published_at}>{updateDate(item.published_at, 'long')}</time></>}
+            <span className="font-bold text-foreground">UniEco Ghana News Desk</span>{item.published_at && <><span aria-hidden="true">·</span><time dateTime={item.published_at}>{updateDate(item.published_at, 'long')}</time></>}
           </div>
         </header>
         <div className="mt-4 grid gap-5">
           <CampusUpdatePhoto item={item} sizes="(max-width: 1023px) 100vw, 968px" priority />
           <CampusUpdateMedia url={item.media_url} kind={item.media_type} publisher={item.source_label} sourceUrl={item.canonical_url} />
-          {source && <div><Button asChild className="h-11"><a href={source.href} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Read the original update <ExternalLink className="ml-2 h-4 w-4" /></a></Button></div>}
           <div className="flex flex-col gap-3 border-t border-border pt-3">
             <CampusUpdateActions id={item.id} title={item.title} preload />
-            <p className="text-sm text-muted-foreground">UniEco publishes independent summaries. Confirm requirements, deadlines, and changes with the original publisher.</p>
+            <p className="text-sm text-muted-foreground">Reporting source: {source ? <a className="underline" href={source.href} target="_blank" rel="noopener noreferrer">{item.source_label} <ExternalLink className="inline h-3 w-3" /></a> : item.source_label}</p>
           </div>
         </div>
       </article>

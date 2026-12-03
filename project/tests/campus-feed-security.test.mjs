@@ -52,7 +52,8 @@ test('public feed reads the approved-only view and preserves source attribution'
   assert.doesNotMatch(publicPage, /\.order\('fetched_at'/);
   assert.match(publicPage, /\.order\('id'/);
   assert.match(publicPage, /canonical_url/);
-  assert.match(publicPage, /rel="noopener noreferrer"/);
+  assert.match(publicPage, /href=\{'\/updates\/' \+ item\.id\}/);
+  assert.match(read('app/updates/[id]/page.tsx'), /href=\{source\.href\} target="_blank" rel="noopener noreferrer"/);
   const media = read('components/feed/campus-update-media.tsx');
   assert.match(read('app/updates/[id]/page.tsx'), /<CampusUpdateMedia/);
   assert.match(media, /publisherHost\(source\.hostname\) !== publisherHost\(media\.hostname\)/);
