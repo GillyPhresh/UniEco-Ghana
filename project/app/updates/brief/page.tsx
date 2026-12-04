@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation';
 import { SiteHeader } from '@/components/layout/site-header';
 import { CampusUpdateActions } from '@/components/feed/campus-update-actions';
 import { publisherCard } from '@/lib/ai/publisher-card.server';
-import { methodistStory } from '@/lib/ai/desk-sections';
 import { deskBrief } from '@/lib/ai/news-desk';
 import { updateDate } from '@/lib/ai/update-copy';
 
@@ -33,7 +32,6 @@ export default async function BriefPage({searchParams}:{searchParams:Promise<{st
       <aside className="mt-6 border-t border-border pt-3 text-sm text-muted-foreground">
         <span>{desk?'Reporting and image source: ':notice?'Official notice: ':'Reporting source: '}</span>
         <a href={item.canonical_url} target="_blank" rel="noopener noreferrer" className="underline">{desk?desk.credit:item.source_label} ↗</a>
-        {item.canonical_url===methodistStory && <p className="mt-2">Flyer file photo: <a className="underline" href="https://commons.wikimedia.org/wiki/File:Methodist_University_Ghana_with_football_park.jpg">Methodist University Ghana, Jeffrey Somuah Sarpong</a>. The cropped photo is shared under <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; it is not a photograph of the dedication.</p>}
         {desk && <p className="mt-2">The <a className="underline" href={desk.originalImage}>original photograph</a> is available under <a className="underline" href={desk.license}>CC BY 4.0</a>. The flyer crops it to fit.</p>}
       </aside>
     </article></main></>;

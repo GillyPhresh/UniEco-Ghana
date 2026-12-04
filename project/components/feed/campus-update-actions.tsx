@@ -24,11 +24,10 @@ export function CampusUpdateActions({ id, title, publisher=false, preload = fals
   const {user}=useAuth();
   const editor=user?.role==='super_admin';
   const [revision,setRevision]=useState(0);
-  const [photoKind,setPhotoKind]=useState('');
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [manualUrl, setManualUrl] = useState('');
-  const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'error' | 'missing'>('idle');
   const [prepared, setPrepared] = useState<{ id: string; file: File } | null>(null);
   const [preview, setPreview] = useState('');
   const requestRef = useRef<AbortController | null>(null);
@@ -44,12 +43,15 @@ export function CampusUpdateActions({ id, title, publisher=false, preload = fals
     void (async () => {
       try {
         const response = await fetch(flyerUrl, { cache: 'no-store', signal: task.signal });
+        if (response.status === 422 || (response.ok && response.headers.get('X-UniEco-Photo-Type') !== 'story')) {
+          if (!task.signal.aborted) setStatus('missing');
+          return;
+        }
         if (!response.ok || response.headers.get('content-type')?.split(';')[0] !== 'image/jpeg'
           || Number(response.headers.get('content-length') || 0) > maxFileBytes) throw new Error();
         const blob = await response.blob();
         if (!blob.size || blob.size > maxFileBytes) throw new Error();
         if (!task.signal.aborted) {
-          setPhotoKind(response.headers.get('X-UniEco-Photo-Type')||'');
           setPrepared({ id, file: new File([blob], filename, { type: 'image/jpeg' }) });
           setStatus('idle');
         }
@@ -113,8 +115,8 @@ export function CampusUpdateActions({ id, title, publisher=false, preload = fals
       <Button type="button" variant={compact ? 'ghost' : 'outline'} className={compact ? 'h-11 px-2' : 'min-h-11'} disabled={busy} onClick={() => editor ? setOpen(true) : void share()}>
         <Share2 className="mr-2 h-4 w-4" aria-hidden="true" />Share
       </Button>
-      {!shareOnly && <Button asChild variant={compact ? 'ghost' : 'outline'} className={compact ? 'h-11 px-2' : 'min-h-11'}>
-        <a href={flyerUrl + '&download=1'} download={filename}><Download className="mr-2 h-4 w-4" aria-hidden="true" />Save flyer</a>
+      {!shareOnly && <Button type="button" onClick={() => setOpen(true)} variant={compact ? 'ghost' : 'outline'} className={compact ? 'h-11 px-2' : 'min-h-11'}>
+        <Download className="mr-2 h-4 w-4" aria-hidden="true" />Save flyer
       </Button>}
     </div>
     <Dialog open={open} onOpenChange={setOpen}>
@@ -124,7 +126,7 @@ export function CampusUpdateActions({ id, title, publisher=false, preload = fals
       }}>
         <DialogHeader className="pr-10">
           <DialogTitle>Share flyer</DialogTitle>
-          <DialogDescription>{!file ? 'Preparing the shareable image.' : photoKind === 'story' ? 'Includes the original report’s photo.' : photoKind === 'illustrative' ? 'Includes a credited illustrative photo, not the reported scene.' : 'Includes a UniEco editorial illustration.'} Share or download the JPEG below.</DialogDescription>
+          <DialogDescription>{file ? 'Share or download the UniEco Ghana flyer with the original story photo.' : status === 'missing' ? 'No cleared story photo is available for this flyer. You can still share the UniEco article.' : 'Only the original story photo will be used.'}</DialogDescription>
         </DialogHeader>
         {preview && <figure className="flex justify-center overflow-hidden rounded-lg bg-muted p-1.5">
           {/* The preview is the exact local File being shared, not a second remote image. */}
@@ -132,13 +134,13 @@ export function CampusUpdateActions({ id, title, publisher=false, preload = fals
           <img src={preview} alt={'UniEco Ghana flyer: ' + title} className="max-h-[43dvh] w-auto max-w-full object-contain" />
         </figure>}
         {status === 'loading' && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 motion-safe:animate-spin" />Preparing your flyer…</p>}
-        {status === 'error' && <p role="status" className="text-sm text-muted-foreground">The preview didn’t load. Try again or use the download link.</p>}
+        {status === 'error' && <p role="status" className="text-sm text-muted-foreground">The preview didn’t load. Try again or copy the story link.</p>}
         <div className="flex flex-wrap gap-2">
           {file && supportsFileShare(file) && <Button type="button" className="h-11" disabled={busy} onClick={() => void share()}><Share2 className="mr-2 h-4 w-4" />Share JPEG</Button>}
           {status === 'error' && <Button type="button" className="h-11" onClick={prepare}>Try again</Button>}
-          <Button asChild variant={file && supportsFileShare(file) ? 'outline' : 'default'} className="h-11">
-            <a href={preview || flyerUrl + '&download=1'} download={filename}><Download className="mr-2 h-4 w-4" />Download JPEG</a>
-          </Button>
+          {file && preview && <Button asChild variant={supportsFileShare(file) ? 'outline' : 'default'} className="h-11">
+            <a href={preview} download={filename}><Download className="mr-2 h-4 w-4" />Download JPEG</a>
+          </Button>}
           <Button type="button" variant="ghost" className="h-11" onClick={() => void copyLink()}><Link2 className="mr-2 h-4 w-4" />Copy story link</Button>
         </div>
         {manualUrl && <label className="grid min-w-0 gap-1 text-xs">Copy this story link<input readOnly className="w-full min-w-0 rounded border bg-background p-2" value={manualUrl} onFocus={(event) => event.currentTarget.select()} /></label>}

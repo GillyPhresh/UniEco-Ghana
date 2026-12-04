@@ -29,7 +29,7 @@ test('publisher JPEG download rechecks the item even on a cached render',async()
  const use=testModules({
    '@/lib/supabase/server':{createClient:()=>{throw Error('Not a reviewed-row lookup');}},
    '@/lib/ai/publisher-card.server':{publisherCard:async key=>listed&&key===url?{id:url,title:'Real headline',canonical_url:url}:null},
-   '@/lib/ai/flyer':{renderUpdateFlyer:async(data,opts)=>{renders++;assert.equal(data.title,'Real headline');assert.equal(opts.format,'jpeg');return new Response(new Uint8Array([255,216,255,217]));}}
+   '@/lib/ai/flyer':{renderUpdateFlyer:async(data,opts)=>{renders++;assert.equal(data.title,'Real headline');assert.equal(opts.format,'jpeg');return new Response(new Uint8Array([255,216,255,217]),{headers:{'X-UniEco-Photo-Type':'story'}});}}
  });
  const get=use('app/api/campus-feed/alert-card/route.tsx').GET;
  const req=new Request('https://www.uniecoghana.com/api/campus-feed/alert-card?publisher='+encodeURIComponent(url)+'&format=jpeg&download=1');

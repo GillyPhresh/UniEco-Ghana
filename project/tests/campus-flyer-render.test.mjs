@@ -9,7 +9,7 @@ const { renderUpdateFlyer, renderBulletinFlyer } = use('lib/ai/flyer.tsx');
 const { updateSummary } = use('lib/ai/update-copy.ts');
 const flyerSource = readFileSync(new URL('../lib/ai/flyer.tsx', import.meta.url), 'utf8');
 const item = {
-  id: 'a123be10-21b0-49fa-a333-83a5ada39fd3', title: 'Campus health and research community briefing for tertiary students',
+  id: use('lib/ai/news-desk.ts').kyivBrief.slug, source_id:'unieco-desk', canonical_url:use('lib/ai/news-desk.ts').kyivBrief.source, title: 'Campus health and research community briefing for tertiary students',
   excerpt: 'Campus health and research community briefing for tertiary students. Check the university website for instructions and additional evidence related to the campus event.',
   source_label: 'College of Health, Yamfo', university_name: 'College of Health, Yamfo',
   published_at: '2026-11-11T11:00:00Z', category: 'news',

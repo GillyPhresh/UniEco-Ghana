@@ -108,9 +108,9 @@ export type UpdateFlyerOptions = { draft?: boolean; download?: boolean; format?:
 /** The news page uses the same story-bound visual as the shareable flyer. */
 export async function renderUpdatePhoto(data: FlyerItem) {
   const [visual, fonts] = await Promise.all([resolveFlyerVisual(data), flyerFonts()]);
+  if (!visual) return new Response(null, {status:204, headers:{'Cache-Control':'no-store'}});
   const photo = visual.background;
-  const caption = /^(Illustrative photo|Campus file photo|Editorial illustration)/.test(photo.description)
-    ? photo.description : 'Photo: ' + photo.credit;
+  const caption = 'Photo: ' + photo.credit;
   const image = new ImageResponse(<div style={{ ...row, position: 'relative', width: 1080, height: 600, fontFamily: 'Noto Sans', background: '#192d27' }}>
     <img src={photo.src} alt="" width={1080} height={600} style={{ objectFit: 'cover' }} />
     <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, display: 'flex', padding: '14px 24px', fontSize: 23, color: '#fff', background: 'rgba(0,0,0,0.78)' }}>{oneLine(caption, 130)}</div>
@@ -118,25 +118,24 @@ export async function renderUpdatePhoto(data: FlyerItem) {
   const bytes = await sharp(Buffer.from(await image.arrayBuffer()), { limitInputPixels: 1080 * 600 })
     .jpeg({ quality: 84, mozjpeg: true }).toBuffer();
   return new Response(new Uint8Array(bytes), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store',
-    'X-UniEco-Photo-Type': photo.description === 'Publisher photo' ? 'story' : 'fallback' } });
+    'X-UniEco-Photo-Type': 'story' } });
 }
 
 export async function renderUpdateFlyer(data: FlyerItem, options: UpdateFlyerOptions = {}) {
   // A campus publisher's preview is not a redistribution licence either.
-  const licensedOnly=Boolean(data.canonical_url)||data.clearedCredit===null||data.source_kind==='news'||data.source_kind==='opportunities'||data.source_id==='publisher-wire';
-  const [logo, visual, fonts] = await Promise.all([updateFlyerLogoData(), resolveFlyerVisual({...data,licensedOnly}, data.clearedCredit!==null && (!options.draft || !!data.clearedCredit)), flyerFonts()]);
+  const [logo, visual, fonts] = await Promise.all([updateFlyerLogoData(), resolveFlyerVisual({...data,licensedOnly:true}, data.clearedCredit!==null && (!options.draft || !!data.clearedCredit)), flyerFonts()]);
+  if (!visual || visual.background.description !== 'Publisher photo') return Response.json({code:'story_photo_unavailable'}, {status:422, headers:{'Cache-Control':'no-store'}});
   const title = oneLine(data.title, 220, 'Campus update');
   const summary = updateSummary(data.excerpt, data.title, title.length > 135 ? 82 : 138);
   const source = oneLine(data.source_label, 85, 'Original publisher');
   const portraits = visual.portraits.slice(0, 2);
   const requiresCreditLink = [visual.background, ...portraits].some((photo) => photo.attributionRequired);
   const portraitCredits = Array.from(new Set(portraits.map((portrait) => portrait.credit))).join(' / ');
-  const photoNote = /^(Illustrative photo|Campus file photo|Editorial illustration)/.test(visual.background.description) ? visual.background.description + ' · ' : 'Photo: ';
+  const photoNote = 'Photo: ';
   const portraitNames = portraits.map((portrait) => oneLine(portrait.name, 46)).join(' · ');
   const titleSize = title.length > 172 ? 39 : title.length > 134 ? 43 : title.length > 98 ? 48 : title.length > 62 ? 53 : 59;
   const format = options.format || 'png';
-  const photoKind = visual.background.description === 'Publisher photo' ? 'story'
-    : visual.background.description === 'Illustrative photo' ? 'illustrative' : 'illustration';
+  const photoKind = 'story';
   const filename = (options.draft ? 'unieco-draft-update' : 'unieco-campus-update') + (format === 'jpeg' ? '.jpg' : '.png');
   const headers = {
     'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
@@ -149,7 +148,6 @@ export async function renderUpdateFlyer(data: FlyerItem, options: UpdateFlyerOpt
     <div style={{ ...col, width: '100%', height: '100%', fontFamily: 'Noto Sans', color: newsInk, background: '#eeeeec' }}>
       <div style={{ ...row, height: leadHeight, width: '100%', position: 'relative', flexShrink: 0, background: '#103d34' }}>
         <img src={visual.background.src} alt="" width={1080} height={leadHeight} style={{ position: 'absolute', top: 0, left: 0, objectFit: 'cover' }} />
-        {photoKind !== 'story' && <span style={{ position:'absolute', bottom:66, right:40, padding:'8px 15px', fontSize:22, color:'#fff', background:'#18382e' }}>{photoKind === 'illustrative' ? 'Illustrative photo · not the reported scene' : 'UniEco editorial illustration'}</span>}
         {logo && <div style={{ position: 'absolute', top: 34, left: 40, width: 142, height: 122, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 7, borderRadius: 12, background: 'rgba(255,255,255,0.22)' }}>
           <img src={logo} alt="UniEco Ghana" width="128" height="108" style={{ objectFit: 'contain', opacity: 0.9 }} />
         </div>}

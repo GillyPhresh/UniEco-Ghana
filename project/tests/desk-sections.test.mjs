@@ -12,9 +12,8 @@ test('curated section reports are distinct, date bounded and resolve to internal
  assert.equal(editionRows(Date.parse('2026-12-15')).some(r=>r.section==='events'),false);
  assert.equal(dispatches.find(r=>r.url===methodistStory).publisher,'Methodist University Ghana');
 });
-test('Methodist flyer has a credited file photo and the publisher line belongs to UniEco',async()=>{
+test('Methodist flyer never substitutes a campus file photo and the publisher line belongs to UniEco',async()=>{
  const v=await use('lib/ai/flyer-media.ts').resolveFlyerVisual({id:'test',title:'Quadrangle',excerpt:'',canonical_url:methodistStory},false);
- assert.match(v.background.credit,/Jeffrey Somuah Sarpong/);assert.equal(v.background.description,'Illustrative photo');
- assert.match(v.background.src,/^data:image\/jpeg;base64,/);
+ assert.equal(v,null);
  assert.match(readFileSync('lib/ai/flyer.tsx','utf8'),/>UniEco Ghana News Desk<\/span>/);
 });

@@ -7,8 +7,6 @@ import { allowsPublisherPath, loadPublisherPolicy } from './publisher-policy';
 import { articleIdentity, officialPublisherUrl, publisherHost } from './public-source-url';
 import { bundledArticlePhoto } from './flyer-campus-art';
 import { storyAsset } from './story-photo';
-import { marketPhotography } from '../marketplace/photography';
-import {methodistStory} from './desk-sections';
 import { deskBrief } from './news-desk';
 
 export type FlyerPhoto = { src: string; description: string; credit: string; attributionRequired?: boolean };
@@ -107,7 +105,8 @@ function publisherVisuals(story: Story): Promise<PublisherVisual> {
   return task;
 }
 
-export async function resolveFlyerVisual(story: Story, allowPublisher = true): Promise<FlyerVisual> {
+export async function resolveFlyerVisual(story: Story, allowPublisher = true): Promise<FlyerVisual | null> {
+  if (story.clearedCredit === null) return null;
   const desk=story.source_id==='unieco-desk' && deskBrief(story.id);
   if(desk && desk.source===story.canonical_url) {
     const bytes=await readFile(join(process.cwd(),'public',desk.image));
@@ -115,35 +114,5 @@ export async function resolveFlyerVisual(story: Story, allowPublisher = true): P
   }
   const featured = allowPublisher ? await publisherVisuals(story) : noPhotos;
   if (featured.background) return { background: featured.background, portraits: featured.portraits };
-  // Do not pass a file photograph off as the ceremony shown in the report.
-  const article=officialPublisherUrl(story.canonical_url);
-  if (article && articleIdentity(article.href)===articleIdentity(methodistStory)) {
-    const bytes=await readFile(join(process.cwd(),'public/assets/flyers/methodist-campus-file.jpg'));
-    return {background:{src:jpeg(bytes),description:'Illustrative photo',credit:'MUG campus · Jeffrey Somuah Sarpong · crop: CC BY-SA 4.0 · creativecommons.org/licenses/by-sa/4.0'},portraits:[]};
-  }
-  return {background:await topicPhoto(story.title),portraits:[]};
-}
-
-// Local, credited still-life photos only. Never pass off a person or campus
-// from another report as the subject of this story.
-const topicPhotos: [RegExp, keyof typeof marketPhotography][] = [
-  [/\b(BECE|WASSCE|WAEC|exams?|examinations?|scholarships?|bursar(?:y|ies)|fellowships?)\b/i, 'print'],
-  [/\b(computers?|software|coding|cybersecurity|artificial intelligence|robotics)\b/i, 'tech'],
-  [/\b(groceries|vegetables?|peppers?)\b/i, 'shop'],
-  [/\b(cuisine|cooking|culinary|restaurants?)\b/i, 'food'],
-  [/\b(textiles?|fashion|clothing|garments?)\b/i, 'fashion'],
-  [/\b(cosmetics?|makeup)\b/i, 'beauty'],
-];
-const topicRasters = new Map<string, Promise<FlyerPhoto>>();
-function topicPhoto(title: string) {
-  const key = topicPhotos.find(([pattern]) => pattern.test(title))?.[1] ?? 'print';
-  const existing = topicRasters.get(key);
-  if (existing) return existing;
-  const asset = marketPhotography[key];
-  const task = sharp(join(process.cwd(), 'public', asset.image), { limitInputPixels: 24_000_000 })
-    .resize(1080,852,{fit:'cover'}).jpeg({quality:86}).toBuffer()
-    .then(bytes => ({src:jpeg(bytes), description:'Illustrative photo', credit:asset.creator+' / Pexels'}))
-    .catch((error:unknown) => { topicRasters.delete(key); throw error; });
-  topicRasters.set(key, task);
-  return task;
+  return null;
 }

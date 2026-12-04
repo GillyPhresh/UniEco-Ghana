@@ -29,6 +29,13 @@ test('photo reuse is specific to the resource, the license and the publisher', (
   ]) assert.equal(licensedPhoto(candidate, article), undefined);
 });
 
+test('a publisher can identify its licensed lead photo by a unique graph ID string',()=>{
+  const image={'@id':'#event-photo',...photo('ceremony')};
+  const evidence=nodes=>findFlyerPhotoEvidence(markup({'@graph':[story({image:'#event-photo'}),...nodes]}),article,title,excerpt);
+  assert.equal(evidence([image]).background.url,new URL('/images/ceremony.jpg',article).href);
+  assert.equal(evidence([image,{'@id':'#event-photo',...photo('different')}]).background,undefined);
+});
+
 test('two named public subjects can appear, but no byline, guessed face or private student portrait is used', () => {
   const result = findFlyerPhotoEvidence(markup({ '@graph': [
     story({ about: { '@id': '#ama' }, mentions: [
@@ -52,8 +59,7 @@ test('two named public subjects can appear, but no byline, guessed face or priva
 
 test('known campus without article evidence never substitutes its landmark or a stock person', async () => {
   const v=await resolveFlyerVisual({id:'one',source_id:'academic-city',university_name:'Academic City University',title:'Robotics prize',excerpt:''},false);
-  assert.equal(v.background.description,'Illustrative photo');
-  assert.deepEqual(v.portraits,[]);
+  assert.equal(v,null);
 });
 
 test('a cached JPEG is still unavailable after its story is withdrawn', async () => {
@@ -76,7 +82,7 @@ test('a cached JPEG is still unavailable after its story is withdrawn', async ()
       renders++;
       assert.equal(value.canonical_url, article.href);
       assert.equal(options.format, 'jpeg');
-      return new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]));
+      return new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),{headers:{'X-UniEco-Photo-Type':'story'}});
     } },
   })('app/api/campus-feed/alert-card/route.tsx').GET;
   const request = new Request('https://www.uniecoghana.com/api/campus-feed/alert-card?id=' + id

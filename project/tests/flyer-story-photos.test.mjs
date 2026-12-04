@@ -119,25 +119,18 @@ test('concurrent flyers wait for real source photos instead of silently caching 
   }
 });
 
-test('unknown schools receive a labeled editorial photo rather than a Legon landmark', async () => {
+test('unknown schools never receive a substitute campus photo', async () => {
   const { resolveFlyerVisual } = testModules()('lib/ai/flyer-media.ts');
   const result = await resolveFlyerVisual({ id: 'unknown', title: 'Campus notice', excerpt: '', university_name: 'Unknown College' }, false);
-  assert.equal(result.background.description, 'Illustrative photo');
-  assert.doesNotMatch(result.background.credit + result.background.description, /Legon|Balme|Maxx/);
+  assert.equal(result,null);
 });
 
-test('general-news and scholarship flyers use labelled still-life photos instead of an unrelated campus photograph', async () => {
+test('general-news and scholarship flyers never substitute still-life photos', async () => {
   const { resolveFlyerVisual } = testModules()('lib/ai/flyer-media.ts');
   for (const source_kind of ['news', 'opportunities']) {
     const result = await resolveFlyerVisual({ id: 'national-' + source_kind, source_kind, source_label: 'Official source',
       title: 'Current public update', excerpt: '', university_name: 'Ghana' }, false);
-    assert.equal(result.background.description, 'Illustrative photo');
-    assert.match(result.background.credit,/Pexels/);
-    const image = Buffer.from(result.background.src.split(',')[1], 'base64');
-    const metadata = await sharp(image).metadata();
-    assert.equal(metadata.width, 1080);
-    assert.equal(metadata.height, 852);
-    assert.doesNotMatch(result.background.description, /campus/i);
+    assert.equal(result,null);
   }
 });
 
@@ -165,7 +158,7 @@ test('the public photo endpoint uses only approved stored media and rechecks vis
       renders++;
       assert.equal(data.media_url, published.mediaUrl);
       assert.equal(data.source_kind, 'news');
-      return new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]));
+      return new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),{headers:{'X-UniEco-Photo-Type':'story'}});
     } },
     '@/lib/ai/photo-permissions.server': { photoCredit: async () => undefined },
   })('app/api/campus-feed/alert-card/route.tsx').GET;

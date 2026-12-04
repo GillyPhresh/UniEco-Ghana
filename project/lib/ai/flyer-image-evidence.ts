@@ -72,9 +72,10 @@ export function findFlyerPhotoEvidence(raw: string, article: URL, title: string,
     || nodes.some(node => hasType(node, 'Article', 'NewsArticle', 'BlogPosting') && (node.isAccessibleForFree === false || node.isAccessibleForFree === 'false'))) return none;
   const resolve = (ref: unknown) => {
     const current = record(ref);
-    return current && Object.keys(current).length === 1 && typeof current['@id'] === 'string'
-      ? nodes.find((item) => item['@id'] === current['@id'] && item !== current && Object.keys(item).length > 1)
-      : current;
+    const key = typeof ref === 'string' ? ref : current && Object.keys(current).length === 1 ? current['@id'] : undefined;
+    if (typeof key !== 'string') return current;
+    const matches = nodes.filter(item => item['@id'] === key && item !== current && Object.keys(item).length > 1);
+    return matches.length === 1 ? matches[0] : undefined;
   };
   // Some publishers put the asset URL on NewsArticle and the image-specific
   // licence on a separate ImageObject in the same graph. Join only an exact,

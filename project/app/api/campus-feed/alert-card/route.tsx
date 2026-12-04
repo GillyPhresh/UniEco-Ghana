@@ -8,8 +8,9 @@ export const dynamic = 'force-dynamic';
 
 const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 const unavailable = () => new Response('Approved campus update not found.', { status: 404, headers });
+class PhotoUnavailable extends Error {}
 const maxCardBytes = 3 * 1024 * 1024;
-const completed = new Map<string, { bytes: ArrayBuffer; until: number; photoKind: string }>();
+const completed = new Map<string, { bytes: ArrayBuffer; until: number }>();
 const rendering = new Map<string, Promise<ArrayBuffer>>();
 
 export async function GET(request: Request) {
@@ -57,27 +58,30 @@ async function cardResponse(flyerItem:import('@/lib/ai/flyer').FlyerItem,params:
     if (!stored && !task) {
       if (rendering.size >= 3) return new Response('Flyer generation is busy. Please try again.', { status: 429, headers: { ...headers, 'Retry-After': '3' } });
       task = (format === 'photo' ? renderUpdatePhoto(flyerItem) : renderUpdateFlyer(flyerItem, { format }))
-        .then(async image => ({ bytes: await image.arrayBuffer(), photoKind: image.headers.get('X-UniEco-Photo-Type') || 'fallback' }))
-        .then(({ bytes, photoKind }) => {
+        .then(async image => {
+          if (image.status === 204 || image.status === 422) throw new PhotoUnavailable();
+          if (!image.ok) throw new Error('Flyer renderer failed');
+          if (image.headers.get('X-UniEco-Photo-Type') !== 'story') throw new PhotoUnavailable();
+          return image.arrayBuffer();
+        })
+        .then(bytes => {
         if (!bytes.byteLength || bytes.byteLength > maxCardBytes) throw new Error('Invalid flyer size');
         if (completed.size >= 16) completed.delete(completed.keys().next().value!);
-        completed.set(key, { bytes, photoKind, until: Date.now() + (photoKind === 'story' ? 5 * 60_000 : 15_000) });
+        completed.set(key, { bytes, until: Date.now() + 5 * 60_000 });
         return bytes;
       }).finally(() => { rendering.delete(key); });
       rendering.set(key, task);
     }
     const bytes = stored?.bytes || await task;
     if (!bytes) throw new Error('Missing flyer');
-    if(params.has('publisher') && format==='photo' && completed.get(key)?.photoKind!=='story'){
-      return new Response(null,{status:204,headers});
-    }
     const extension = format === 'png' ? 'png' : 'jpg';
     return new Response(bytes, {
       headers: { ...headers, 'Content-Type': format === 'png' ? 'image/png' : 'image/jpeg',
-        'X-UniEco-Photo-Type': completed.get(key)?.photoKind || 'fallback',
+        'X-UniEco-Photo-Type': 'story',
         'Content-Disposition': (params.get('download') === '1' ? 'attachment' : 'inline') + '; filename="unieco-campus-update.' + extension + '"' },
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof PhotoUnavailable) return format === 'photo' ? new Response(null,{status:204,headers}) : Response.json({code:'story_photo_unavailable'},{status:422,headers});
     return new Response('Flyer temporarily unavailable.', { status: 503, headers });
   }
 }
