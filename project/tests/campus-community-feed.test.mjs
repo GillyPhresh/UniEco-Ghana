@@ -59,7 +59,7 @@ test('feed video and composer preview use a stable full-bleed rectangle without 
   ]);
   const video = player.slice(player.indexOf('function FeedVideo('));
   assert.match(video, /className="campus-video-frame isolate group\/video bg-neutral-950"/);
-  assert.match(video, /onLoadedMetadata=\{\(\) => setLoadedOnce\(true\)\}/);
+  assert.match(video, /video\.onloadedmetadata = \(\) => setLoadedOnce\(true\)/);
   assert.doesNotMatch(video, /object-contain|style=\{\{ aspectRatio|setRatio/);
   assert.match(css, /\.campus-video-frame\s*\{[^}]*aspect-ratio:\s*4\s*\/\s*5;[^}]*overflow:\s*hidden;/);
   assert.match(css, /\.campus-video-frame > video\s*\{[^}]*width:\s*100%;[^}]*height:\s*100%;[^}]*object-fit:\s*cover;[^}]*object-position:\s*center;/);
@@ -192,14 +192,16 @@ test('inline playback uses custom controls, bounded recovery, and a tap fallback
   assert.match(helpers, /new AbortController\(\)[\s\S]*window\.setTimeout[\s\S]*controller\.abort/);
   assert.doesNotMatch(helpers, /AbortSignal\.timeout/);
   assert.match(feed, /Share a campus moment/);
-  assert.match(media, /playsInline muted=\{muted\} loop disablePictureInPicture/);
+  assert.match(media, /video\.playsInline = true;\s*video\.loop = true;\s*video\.disablePictureInPicture = true/);
   assert.doesNotMatch(media, /<video\b[^>]*\bcontrols\b/);
   assert.match(media, /aria-label=\{playing \? 'Pause video' : 'Play video'\}/);
   assert.match(media, /aria-label=\{muted \? 'Unmute video' : 'Mute video'\}/);
   assert.match(media, /absolute bottom-3 right-3/);
   assert.match(media, /video\.play\(\)\.catch/);
-  assert.match(media, /if \(!active\) \{\s*video\.pause\(\)/);
-  assert.match(media, /const toggleMuted = \(\) => \{[\s\S]*startVideo\(video, nextMuted\)[\s\S]*if \(!nextMuted\) requestPlayback\(\)/);
+  assert.match(feed, /<FeedPlaybackSession>/);
+  assert.match(media, /if \(video\.parentNode === host\) \{[^}]*video\.pause\(\)/);
+  assert.match(media, /if \(paused\) \{ video\.pause\(\); return; \}/);
+  assert.match(media, /if \(!nextMuted && !paused && mediaUrl\) \{\s*startVideo\(video, nextMuted\)/);
   assert.match(media, /code === 2 && !prepared && \(active \|\| manual\) && retryCount\.current < retryDelays\.length/);
   assert.match(media, /\[700, 1600, 3200\]/);
   assert.match(media, /\(code === 3 \|\| code === 4\) && !prepared/);

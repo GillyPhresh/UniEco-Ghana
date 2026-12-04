@@ -27,6 +27,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { CommunityPostActions, emptyCommunitySocialState, type CommunityMutation, type CommunitySocialState } from '@/components/feed/community-post-actions';
 import { CampusPostMedia } from '@/components/feed/campus-post-media';
+import { FeedPlaybackSession } from '@/components/feed/feed-playback-session';
 import { CampusStories } from '@/components/feed/campus-stories';
 import { appendCampusFeed, pageCampusFeed, resolveFeedScope, type FeedScope } from '@/lib/community/feed-experience';
 import { MAX_ATTACHMENT_BYTES, VIDEO_PREPARATION_TIMEOUT_MS, VIDEO_FILE_EXTENSION, readableSize, safeFileName, withRequestTimeout } from '@/lib/community/media-client';
@@ -677,7 +678,7 @@ export function CampusCommunityFeed() {
         </DropdownMenu>
   );
   return (
-    <div data-campus-feed="social" className="campus-feed-surface min-h-[80dvh] bg-background [--site-header-height:calc(3.5rem+1px)]">
+    <FeedPlaybackSession><div data-campus-feed="social" className="campus-feed-surface min-h-[80dvh] bg-background [--site-header-height:calc(3.5rem+1px)]">
       <SiteHeader feedNavigation={feedMenu} />
       <PullToRefresh onRefresh={refresh} />
       <main id="main-content">
@@ -853,7 +854,7 @@ export function CampusCommunityFeed() {
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+    </div></FeedPlaybackSession>
   );
 }
 

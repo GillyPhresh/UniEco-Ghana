@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import Link from 'next/link';
+import { flushSync } from 'react-dom';
 import { ArrowDownToLine, FileText, Heart, ImageOff, Loader2, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/supabase/client';
 import { feedAspectRatio, isFeedDoubleTap, type FeedTap } from '@/lib/community/feed-experience';
 import { MAX_ATTACHMENT_BYTES, VIDEO_FILE_EXTENSION, VIDEO_PREPARATION_TIMEOUT_MS, readableSize, safeFileName, withRequestTimeout } from '@/lib/community/media-client';
 import { useFeedMediaViewport } from '@/hooks/use-feed-media-viewport';
+import { useFeedPlayback } from './feed-playback-session';
 
 type FeedMedia = { id: string; author_name: string; media_type: 'image' | 'video' | 'file' | 'text'; media_url: string | null };
 type CommunityFileInfo = { path: string; name: string; size: number };
@@ -175,8 +177,9 @@ function FeedVideo({ post, source, active, preload, resolving, requestPlayback, 
   requestPlayback: () => void;
   refreshSource?: () => void;
 }) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [muted, setMuted] = useState(true);
+  const slot = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const { player, muted, setMuted, paused, setPaused } = useFeedPlayback();
   const [playing, setPlaying] = useState(false);
   const [buffering, setBuffering] = useState(false);
   const [showBuffering, setShowBuffering] = useState(false);
@@ -187,7 +190,6 @@ function FeedVideo({ post, source, active, preload, resolving, requestPlayback, 
   const [preparing, setPreparing] = useState(false);
   const attemptedPreparation = useRef(false);
   const manualPause = useRef(false);
-  const heldPlaybackFocus = useRef(false);
   const retryCount = useRef(0);
   const retryTimer = useRef<number | undefined>(undefined);
   const live = useRef(true);
@@ -211,21 +213,53 @@ function FeedVideo({ post, source, active, preload, resolving, requestPlayback, 
   }, [buffering, active]);
 
   useEffect(() => {
+    if (!active || !slot.current || !mediaUrl || !shouldAttach) return;
+    // Keep the gesture-authorised media element when moving to the next post.
+    const video = player.current ?? (player.current = document.createElement('video'));
+    const host = slot.current;
+    host.appendChild(video);
+    videoRef.current = video;
+    video.playsInline = true;
+    video.loop = true;
+    video.disablePictureInPicture = true;
+    video.className = 'campus-feed-video absolute inset-0 h-full w-full object-cover';
+    video.setAttribute('aria-label', 'Video shared by ' + post.author_name);
+    video.onloadedmetadata = () => setLoadedOnce(true);
+    video.onloadeddata = () => { setFailed(false); setBuffering(false); };
+    video.onplaying = () => { retryCount.current = 0; setPlaying(true); setBuffering(false); };
+    video.onpause = () => setPlaying(false);
+    video.onwaiting = () => setBuffering(true);
+    video.onerror = () => errorHandler.current(video);
+    video.src = mediaUrl;
+    return () => {
+      window.clearTimeout(retryTimer.current);
+      videoRef.current = null;
+      if (video.parentNode === host) {
+        video.onloadedmetadata = video.onloadeddata = video.onplaying = video.onpause = video.onwaiting = video.onerror = null;
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+        video.remove();
+      }
+      setPlaying(false); setBuffering(false);
+    };
+  }, [active, mediaUrl, player, post.author_name, shouldAttach]);
+
+  useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
-    if (!active) {
-      video.pause();
-      setBuffering(false);
-      if (heldPlaybackFocus.current && !video.muted) { video.muted = true; setMuted(true); }
-      heldPlaybackFocus.current = false;
-      return;
-    }
-    heldPlaybackFocus.current = true;
-    if (!mediaUrl || failed || preparing || manualPause.current || (conserve && !manual)) return;
+    manualPause.current = paused;
+    if (!video || !active || !mediaUrl || failed || preparing || (conserve && !manual)) return;
     video.muted = muted;
+    if (paused) { video.pause(); return; }
     if (video.error && video.getAttribute('src')) video.load();
-    if (video.paused) void video.play().catch(() => { if (!video.error) setBuffering(false); });
-  }, [active, conserve, failed, manual, mediaUrl, muted, preparing]);
+    let cancelled = false;
+    if (video.paused) void video.play().catch((error) => {
+      if (cancelled || videoRef.current !== video || manualPause.current) return;
+      if (!video.muted && error?.name === 'NotAllowedError') setMuted(true);
+      if (!video.error) setBuffering(false);
+    });
+    return () => { cancelled = true; };
+  }, [active, conserve, failed, manual, mediaUrl, muted, paused, preparing, shouldAttach, setMuted]);
 
   const prepareLegacy = () => {
     if (attemptedPreparation.current) return;
@@ -268,32 +302,42 @@ function FeedVideo({ post, source, active, preload, resolving, requestPlayback, 
     setFailed(true);
   };
 
+  const errorHandler = useRef(handleVideoError);
+  errorHandler.current = handleVideoError;
   const startVideo = (video: HTMLVideoElement, playMuted = muted) => {
     requestPlayback();
     manualPause.current = false;
+    setPaused(false);
     setManual(true);
     if (mediaUrl && !video.getAttribute('src')) video.src = mediaUrl;
     video.muted = playMuted;
     void video.play().catch(() => { if (!video.error) setBuffering(false); });
   };
 
+  // Claim this slot during the tap, including under data saver. Waiting for
+  // a later render can lose the mobile browser's user-gesture permission.
+  const claimPlayer = () => {
+    if (!videoRef.current) flushSync(() => { setManual(true); requestPlayback(); });
+    return videoRef.current;
+  };
+
   const togglePlayback = () => {
-    const video = videoRef.current;
-    if (!video || !mediaUrl) return;
-    if (!video.paused) { manualPause.current = true; video.pause(); setBuffering(false); }
+    if (!mediaUrl) return;
+    const wasPlaying = videoRef.current && !videoRef.current.paused;
+    const video = claimPlayer();
+    if (!video) return;
+    if (wasPlaying) { manualPause.current = true; setPaused(true); video.pause(); setBuffering(false); }
     else startVideo(video);
   };
 
   const toggleMuted = () => {
     const nextMuted = !muted;
-    const video = videoRef.current;
-    if (!video) return;
+    const video = claimPlayer();
     setMuted(nextMuted);
-    if (!nextMuted && video.paused && !manualPause.current && mediaUrl) {
-      // A sound tap is an explicit playback gesture; keep it on this clip.
+    if (!video) return;
+    if (!nextMuted && !paused && mediaUrl) {
       startVideo(video, nextMuted);
     } else {
-      if (!nextMuted) requestPlayback();
       video.muted = nextMuted;
     }
   };
@@ -312,12 +356,8 @@ function FeedVideo({ post, source, active, preload, resolving, requestPlayback, 
 
   return (
     <div className="campus-video-frame isolate group/video bg-neutral-950">
-      <video ref={videoRef} src={shouldAttach ? mediaUrl ?? undefined : undefined} playsInline muted={muted} loop disablePictureInPicture preload={preloadMode}
-        aria-label={`Video shared by ${post.author_name}`} className="campus-feed-video"
-        onLoadedMetadata={() => setLoadedOnce(true)}
-        onLoadedData={() => { setFailed(false); setBuffering(false); }}
-        onPlay={() => setPlaying(true)} onPlaying={() => { retryCount.current = 0; setPlaying(true); setBuffering(false); }}
-        onPause={() => setPlaying(false)} onWaiting={() => setBuffering(true)} onError={({ currentTarget }) => handleVideoError(currentTarget)} />
+      {!active && preload && !conserve && mediaUrl && <video src={mediaUrl} playsInline muted preload={preloadMode} aria-hidden="true" className="campus-feed-video" />}
+      <div ref={slot} />
       {mediaUrl && !failed && !preparing && <>
         <button type="button" aria-label={playing ? 'Pause video' : 'Play video'} onClick={togglePlayback}
           className={playing ? 'absolute bottom-3 left-3 rounded-full opacity-100 transition sm:opacity-0 sm:focus-within:opacity-100 sm:group-hover/video:opacity-100' : 'absolute inset-0 grid place-items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white'}>
