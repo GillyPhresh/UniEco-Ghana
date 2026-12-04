@@ -49,6 +49,12 @@ test('real raster export uses the exact cleared source photo and prints its cred
  assert.equal(publicFlyer.headers.get('Content-Type'),'image/jpeg');
  const publicPixel=await sharp(Buffer.from(await publicFlyer.arrayBuffer())).extract({left:540,top:400,width:1,height:1}).raw().toBuffer();
  assert.ok(publicPixel[0]>195&&publicPixel[1]<85);
+ const {resolveFlyerVisual}=use('lib/ai/flyer-media.ts');
+ for(const category of ['news','events','opportunities','research','notices','campus_life']){
+   const visual=await resolveFlyerVisual({...story,id:'published-'+category,source_id:'reviewed-source',category,licensedOnly:false});
+   assert.equal(visual?.background.description,'Publisher photo',category);
+   assert.equal(reads.at(-1),story.media_url);
+ }
 });
 test('all update sections require a cleared story photo for JPEG and PNG downloads',async()=>{
  const render=testModules()('lib/ai/flyer.tsx').renderUpdateFlyer;

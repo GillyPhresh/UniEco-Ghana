@@ -22,10 +22,9 @@ const formats = ['jpeg', 'png', 'webp', 'heif'];
 const pending = new Map<string, Promise<PublisherVisual>>();
 const saved = new Map<string, { until: number; data: PublisherVisual }>();
 
-async function fetchStoryVisuals(article: URL, story: Story): Promise<PublisherVisual> {
-  const cleared=(story.clearedCredit || (!story.licensedOnly && story.source_id==='publisher-wire')) && storyAsset(story);
-  if(cleared){
-    // The approved asset is pinned to this exact story and thumbnail. Do not substitute another URL or redirect.
+async function storedPhoto(article: URL, story: Story): Promise<PublisherVisual> {
+    const cleared=storyAsset(story);
+    if(!cleared)return noPhotos;
     const asset=new URL(cleared.url), hosts=[publisherHost(asset.hostname)], signal=publisherDeadline(12_000);
     const policy=await loadPublisherPolicy(asset.href,hosts,signal);
     const page=await fetchPublisher(asset.href,hosts,{signal,maxBytes:4*1024*1024,mimeTypes,
@@ -36,6 +35,15 @@ async function fetchStoryVisuals(article: URL, story: Story): Promise<PublisherV
     if(!meta.format || !formats.includes(meta.format)||!meta.width||!meta.height||meta.width<640||meta.height<400||(meta.pages||1)>1)return noPhotos;
     const bytes=await image.timeout({seconds:2}).rotate().resize({width:1080,height:852,fit:'inside',withoutEnlargement:true}).jpeg({quality:89}).toBuffer();
     return {background:{src:jpeg(bytes),description:'Publisher photo',credit:story.clearedCredit || ('Source: '+(story.source_label || article.hostname))},portraits:[]};
+}
+
+async function fetchStoryVisuals(article: URL, story: Story): Promise<PublisherVisual> {
+  if(story.clearedCredit && storyAsset(story))return storedPhoto(article,story);
+  // Published records from every section can carry the exact source photo.
+  // If the thumbnail went stale, still try the article's own photo evidence.
+  if(!story.licensedOnly && (story.licensedOnly===false || story.source_id==='publisher-wire') && storyAsset(story)){
+    const stored=await storedPhoto(article,story).catch(()=>noPhotos);
+    if(stored.background)return stored;
   }
   const hosts = [publisherHost(article.hostname)];
   const signal = publisherDeadline(16_000);
@@ -88,7 +96,7 @@ async function fetchStoryVisuals(article: URL, story: Story): Promise<PublisherV
 function publisherVisuals(story: Story): Promise<PublisherVisual> {
   const article = officialPublisherUrl(story.canonical_url);
   if (!story.source_id || !article || article.pathname === '/') return Promise.resolve(noPhotos);
-  const key = JSON.stringify([story.id, article.href, story.title, story.excerpt, story.media_url, story.media_type, story.source_label,!!story.licensedOnly,story.clearedCredit]);
+  const key = JSON.stringify([story.id, article.href, story.title, story.excerpt, story.media_url, story.media_type, story.source_label,story.licensedOnly,story.clearedCredit]);
   const cached = saved.get(key);
   if (cached && cached.until > Date.now()) return Promise.resolve(cached.data);
   const existing = pending.get(key);
