@@ -60,7 +60,7 @@ function BusinessRegistrationGate() {
   const router = useRouter();
   const { user, registrationAccess: access } = useAuth();
   const studentBusiness = access?.allowed === true && !access.buyer_restricted && access.role === 'student' && user?.studentProfile?.is_verified_student === true;
-  const canRegister = access?.can_pay_vendor_registration === true || studentBusiness ||
+  const canRegister = access?.can_pay_vendor_registration === true || access?.free_vendor_setup === true || studentBusiness ||
     (access?.role === 'student_vendor' && access.student_business_covered);
   useEffect(() => {
     if (canRegister) return;
@@ -213,7 +213,7 @@ function VendorOnboarding() {
       return;
     }
     setError(null);
-    if (step === 1 && registrationAccess?.can_pay_vendor_registration) {
+    if (step === 1 && (registrationAccess?.can_pay_vendor_registration || registrationAccess?.free_vendor_setup)) {
       if (contactLock.current) return;
       const address = form.contact_email?.trim() || '';
       if (address && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
@@ -284,7 +284,7 @@ function VendorOnboarding() {
     submitLock.current = true;
     setSubmitting(true);
     try {
-      if (referralCode && !coveredByStudentPayment) {
+      if (!registrationAccess?.registration_fee_waived && referralCode && !coveredByStudentPayment) {
         const { error: referralError } = await supabase.rpc('attach_my_vendor_referral_code', {
           p_referral_code: referralCode,
         });
@@ -307,7 +307,7 @@ function VendorOnboarding() {
       if (registrationError) throw new Error(registrationError.message);
       const vendorId = (registration as { vendor_id?: string } | null)?.vendor_id;
       if (!vendorId) throw new Error('Vendor registration did not return a vendor reference.');
-      if (universityAdminToken) {
+      if (!registrationAccess?.registration_fee_waived && universityAdminToken) {
         const { error: adminTokenError } = await supabase.rpc('claim_university_admin_registration', { p_token: universityAdminToken, p_referred_user_id: user.id, p_registration_type: 'vendor' });
         if (adminTokenError) console.warn('[business-registration] campus attribution could not be attached', { code: adminTokenError.code });
       }
@@ -324,6 +324,14 @@ function VendorOnboarding() {
       });
       if (locationError) throw new Error(locationError.message);
 
+      if (registrationAccess?.free_vendor_setup) {
+        const { error } = await supabase.rpc('complete_waived_vendor_registration',{p_vendor_id:vendorId});
+        if (error) throw error;
+        clearDraft();
+        window.sessionStorage.removeItem('unieco_pending_referral_code');
+        window.location.assign('/onboarding/complete');
+        return;
+      }
       if (coveredByStudentPayment) {
         const { error: coverageError } = await supabase.rpc('confirm_student_seller_business_coverage', { p_vendor_id: vendorId });
         if (coverageError) throw new Error('Your details were saved, but we couldn’t confirm that your existing seller payment covers this business. No new payment was started.');
@@ -434,8 +442,8 @@ function VendorOnboarding() {
           })}
         </div>
 
-        {coveredByStudentPayment ? (
-          <p className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm">Your student seller payment covers this setup. No additional registration fee.</p>
+        {registrationAccess?.free_vendor_setup ? <p>Free business registration. Referral rewards are not included. Listings still require approval.</p> : coveredByStudentPayment ? (
+          <p className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm">Your student seller registration covers this setup. No additional registration fee.</p>
         ) : cashInviteToken ? (
           <div className="rounded-lg border border-emerald-300/70 bg-emerald-50 p-3 text-sm text-emerald-950">
             <p className="font-semibold">Cash registration approved</p>
@@ -617,7 +625,7 @@ function VendorOnboarding() {
             <Button variant="outline" disabled={savingContact} onClick={handleBack} className="flex-1"><ArrowLeft className="mr-2 h-4 w-4" />Back</Button>
             <Button disabled={savingContact} onClick={handleNext} className="flex-1">{savingContact ? 'Saving…' : 'Continue to finish'} <ArrowRight className="ml-2 h-4 w-4" /></Button>
           </div>
-          {registrationAccess?.can_pay_vendor_registration && <p className="text-sm text-muted-foreground">Continue to save your business contacts. UniEco support can use them to help with unfinished registration.</p>}
+          {(registrationAccess?.can_pay_vendor_registration || registrationAccess?.free_vendor_setup) && <p className="text-sm text-muted-foreground">Continue to save your business contacts. UniEco support can use them to help with unfinished registration.</p>}
             </>
           )}
 
@@ -636,7 +644,7 @@ function VendorOnboarding() {
 
           <p className="text-xs text-muted-foreground">Submit verification documents from your business dashboard after setup.</p>
 
-          {!cashInviteToken && !coveredByStudentPayment && (
+          {!registrationAccess?.free_vendor_setup && !cashInviteToken && !coveredByStudentPayment && (
             <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-4">
               <div>
                 <p className="text-sm font-semibold text-foreground">Choose how to pay</p>
@@ -667,7 +675,7 @@ function VendorOnboarding() {
 
           <Button onClick={handleSubmit} disabled={submitting || cashInviteLoading} className="min-h-12 w-full">
             {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {coveredByStudentPayment ? 'Save business details' : cashInviteToken ? 'Complete cash registration' : paymentMethod === 'mobile_money' ? 'Send Mobile Money prompt' : feeLabel ? `Pay ${feeLabel}` : 'Continue to Paystack'}
+            {registrationAccess?.free_vendor_setup ? 'Complete free registration' : coveredByStudentPayment ? 'Save business details' : cashInviteToken ? 'Complete cash registration' : paymentMethod === 'mobile_money' ? 'Send Mobile Money prompt' : feeLabel ? `Pay ${feeLabel}` : 'Continue to Paystack'}
             <ArrowRight className="ml-2 h-4 w-4" />
           </Button>
           <Button variant="outline" onClick={handleBack} disabled={submitting} className="w-full"><ArrowLeft className="mr-2 h-4 w-4" />Back to edit details</Button>

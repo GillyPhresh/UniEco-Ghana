@@ -35,7 +35,7 @@ function CompleteScreen() {
       if (!active) return;
       const state = error ? null : parseRegistrationAccess(data);
       if (!state) { setCheckFailed(true); return; }
-      if (state.allowed !== true || !['paid', 'cash_verified', 'free_buyer'].includes(state.status)) {
+      if (state.allowed !== true || !['paid', 'cash_verified', 'free_buyer', 'fee_waived'].includes(state.status)) {
         setCheckFailed(true);
         return;
       }

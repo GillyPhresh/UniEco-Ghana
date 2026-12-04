@@ -14,7 +14,7 @@ test('student registration starts the authoritative Paystack flow before activat
   assert.match(student, /startPaystackCheckout/);
   assert.match(student, /purpose: 'student_registration'/);
   assert.match(student, /Continue to Paystack/);
-  assert.doesNotMatch(student, /Complete free registration/);
+  assert.match(student, /registrationAccess\?\.free_student_setup \? 'Complete free registration'/);
   assert.match(payments, /begin_student_registration_payment/);
   assert.match(migration, /payment.status = 'success'/);
   assert.match(migration, /status', CASE WHEN cash_authorized THEN 'cash_verified' WHEN paid THEN 'paid' ELSE 'payment_required'/);
@@ -54,7 +54,7 @@ test('registration access fails closed and completion cannot be opened without v
   ]);
   assert.match(middleware, /if \(!access\?\.allowed \|\| \(vendorWorkspace && access\.buyer_restricted\)\)/);
   assert.match(complete, /get_my_registration_access/);
-  assert.match(complete, /state\.allowed !== true \|\| !\['paid', 'cash_verified', 'free_buyer'\]\.includes\(state\.status\)/);
+  assert.match(complete, /state\.allowed !== true \|\| !\['paid', 'cash_verified', 'free_buyer', 'fee_waived'\]\.includes\(state\.status\)/);
 });
 
 test('vendor payment verification follows the configured fee snapshot', async () => {

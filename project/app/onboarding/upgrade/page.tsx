@@ -49,10 +49,10 @@ function UpgradeScreen() {
     }
   }
 
-  return <AuthLayout title="Upgrade to seller" subtitle={pendingBuyer ? 'Sell, publish campus posts and get a referral link after payment.' : undefined}>
+  return <AuthLayout title="Upgrade to seller" subtitle={pendingBuyer ? 'Sell and publish campus posts.' : undefined}>
     <div className="space-y-4 text-sm">
       {pendingBuyer ? <>
-        <p className="rounded-xl bg-muted/50 p-3"><strong>{fee ? `${fee} one-time registration fee.` : 'One-time registration fee.'}</strong> You’ll review the fee before opening Paystack. You can keep using your free account in the meantime.</p>
+        {access?.registration_fee_waived ? <p>Free seller setup. Referral rewards are not included.</p> : <p className="rounded-xl bg-muted/50 p-3"><strong>{fee ? `${fee} one-time registration fee.` : 'One-time registration fee.'}</strong> You’ll review the fee before opening Paystack. You can keep using your free account in the meantime.</p>}
         {error && <p role="alert" className="text-destructive">Couldn’t open seller setup. No payment was started. Try again.</p>}
         <Button type="button" className="min-h-12 w-full" disabled={busy} onClick={() => void startUpgrade()}>
           {busy && <Loader2 className="mr-2 size-4 animate-spin" />}{access?.seller_upgrade_started ? 'Resume seller setup' : 'Start seller setup'}<ArrowRight className="ml-2 size-4" />

@@ -12,6 +12,9 @@ export type RegistrationAccess = {
   registration_path: RegistrationPath | null;
   buyer_restricted: boolean;
   seller_upgrade_started: boolean;
+  free_student_setup?: boolean;
+  free_vendor_setup?: boolean;
+  registration_fee_waived?: boolean;
   can_paystack: boolean;
   can_pay_student_registration: boolean;
   can_pay_vendor_registration: boolean;
@@ -38,6 +41,7 @@ export function signupReferralCode(value: string | null, intent: RegistrationInt
 
 export function canInitializePaystack(access: RegistrationAccess | null, purpose: PaystackPurpose) {
   if (!access) return false;
+  if (access.registration_fee_waived && (purpose === 'student_registration' || purpose === 'vendor_registration')) return false;
   if (purpose === 'student_registration') return access.can_pay_student_registration
     && (!access.buyer_restricted || access.seller_upgrade_started);
   if (purpose === 'vendor_registration') return access.can_pay_vendor_registration
@@ -68,6 +72,9 @@ export function parseRegistrationAccess(value: unknown): RegistrationAccess | nu
     can_paystack: data.can_paystack === true,
     can_pay_student_registration: data.can_pay_student_registration === true,
     can_pay_vendor_registration: data.can_pay_vendor_registration === true,
+    free_student_setup: data.free_student_setup === true,
+    free_vendor_setup: data.free_vendor_setup === true,
+    registration_fee_waived: data.registration_fee_waived === true,
     can_publish: data.can_publish === true,
     can_student_referral: data.can_student_referral === true,
     can_vendor_referral: data.can_vendor_referral === true,

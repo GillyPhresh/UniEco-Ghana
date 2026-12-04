@@ -64,10 +64,10 @@ function StudentRegistrationGate() {
   const { registrationAccess } = useAuth();
   const router = useRouter();
   useEffect(() => {
-    if (registrationAccess?.can_pay_student_registration) return;
+    if ((registrationAccess?.can_pay_student_registration || registrationAccess?.free_student_setup)) return;
     router.replace(withNext('/onboarding', new URLSearchParams(window.location.search).get('next')));
   }, [registrationAccess, router]);
-  if (!registrationAccess?.can_pay_student_registration) {
+  if (!(registrationAccess?.can_pay_student_registration || registrationAccess?.free_student_setup)) {
     return <AuthLayout title="Checking your registration" showBackLink={false}><Loader2 role="status" aria-label="Checking your registration" className="mx-auto animate-spin text-primary" /></AuthLayout>;
   }
   return <StudentOnboarding />;
@@ -268,7 +268,7 @@ function StudentOnboarding() {
   };
 
   const handleSubmit = async () => {
-    if (!user || !registrationAccess?.can_pay_student_registration || submitLock.current) return;
+    if (!user || !(registrationAccess?.can_pay_student_registration || registrationAccess?.free_student_setup) || submitLock.current) return;
     if (!selectedUniversity) {
       setStep(1);
       setError('Choose a school from the list.');
@@ -302,9 +302,9 @@ function StudentOnboarding() {
         }).abortSignal(AbortSignal.timeout(4_000));
         if (inviteError) console.warn('[student-registration] campus attribution could not be attached', { code: inviteError.code });
       };
-      if (cashInviteToken) {
-        const { error: cashError } = await supabase.rpc('redeem_cash_student_registration', {
-          p_token: cashInviteToken,
+      if (registrationAccess?.free_student_setup || cashInviteToken) {
+        const { error: cashError } = await supabase.rpc(registrationAccess.free_student_setup ? 'complete_waived_student_registration' : 'redeem_cash_student_registration', {
+          ...(registrationAccess.free_student_setup ? {} : {p_token: cashInviteToken}),
           p_university_id: form.university_id,
           p_phone: parsed.data.phone,
           p_student_id_number: null,
@@ -317,12 +317,12 @@ function StudentOnboarding() {
           p_student_document_path: null,
         });
         if (cashError) throw new Error(cashError.message);
-        await applyCampusInvite();
+        if (!registrationAccess.free_student_setup) await applyCampusInvite();
         window.sessionStorage.removeItem('unieco_pending_registration_invite');
         window.sessionStorage.removeItem('unieco_pending_referral_code');
         window.sessionStorage.removeItem('unieco_pending_university_admin_token');
         clearDraft();
-        router.push(withNext('/onboarding/complete?registration=cash', new URLSearchParams(window.location.search).get('next')));
+        router.push(withNext(registrationAccess.free_student_setup ? '/onboarding/complete' : '/onboarding/complete?registration=cash', new URLSearchParams(window.location.search).get('next')));
         return;
       }
       const payment = await startPaystackCheckout({
@@ -372,7 +372,7 @@ function StudentOnboarding() {
   return (
     <AuthLayout
       title="Student seller setup"
-      subtitle="Add your details, then review your one-time fee."
+      subtitle={registrationAccess?.free_student_setup ? "Free registration. Referral rewards are not included." : "Add your details, then review your one-time fee."}
       wide
       backHref="/signin"
       backLabel="Sign out"
@@ -576,7 +576,7 @@ function StudentOnboarding() {
                 <button type="button" onClick={() => setStep(1)} className="mt-3 text-xs font-semibold text-primary underline underline-offset-2">Edit study details</button>
               </div>
 
-              {!cashInviteToken && <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 shadow-sm">
+              {!registrationAccess?.free_student_setup && !cashInviteToken && <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 shadow-sm">
                 <div className="flex items-start gap-3">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">₵</span>
                   <div className="min-w-0 flex-1">
@@ -593,7 +593,7 @@ function StudentOnboarding() {
                 </Button>
                 <Button onClick={handleSubmit} disabled={submitting || cashInviteLoading || !unisLoaded} className="min-h-12 flex-1">
                   {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  {cashInviteToken ? 'Complete cash registration' : feeLabel ? `Pay ${feeLabel}` : 'Continue to Paystack'}
+                  {registrationAccess?.free_student_setup ? 'Complete free registration' : cashInviteToken ? 'Complete cash registration' : feeLabel ? `Pay ${feeLabel}` : 'Continue to Paystack'}
                 </Button>
               </div>
             </motion.div>

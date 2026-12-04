@@ -10,7 +10,7 @@ export default async function RegistrationStatus({ searchParams }: { searchParam
   const { data, error } = await supabase.rpc('get_my_registration_access');
   const access = error ? null : parseRegistrationAccess(data);
   const role = registrationReminderRole(access);
-  const exempt = access?.status === 'staff_exempt' || access?.buyer_restricted;
+  const exempt = access?.status === 'staff_exempt' || access?.buyer_restricted || access?.registration_fee_waived;
   const paid = access?.status === 'paid' || access?.status === 'cash_verified';
   const home = access?.role === 'super_admin' || access?.role === 'moderator' ? '/admin'
     : access?.role === 'university_admin' ? '/university-admin' : access?.allowed ? '/dashboard' : '/onboarding';
