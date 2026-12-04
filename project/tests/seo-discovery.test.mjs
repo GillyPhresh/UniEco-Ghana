@@ -6,6 +6,20 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '..');
 const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), 'utf8');
 
+test('only the exact Google file bypasses the apex redirect', () => {
+  const filename = 'googlef79b6298ae0d5ae1.html';
+  assert.equal(read('public/' + filename), 'google-site-verification: ' + filename);
+  const middleware = read('middleware.ts');
+  const exception = middleware.indexOf("pathname === '/" + filename + "'");
+  assert.ok(exception >= 0 && exception < middleware.indexOf('NextResponse.redirect'));
+});
+
+test('the fresh sitemap includes approved article URLs from the public view', () => {
+  assert.match(read('app/sitemap.ts'), /getIndexableUpdateIds\(\)/);
+  assert.ok(read('app/sitemap.ts').includes('/updates/${id}'));
+  assert.match(read('lib/data/public-queries.ts'), /from\('campus_feed_public_items'\)\.select\('id'\)/);
+});
+
 test('root metadata does not apply the homepage canonical URL to every route', () => {
   const layout = read('app/layout.tsx');
   const helper = read('lib/seo/metadata.ts');

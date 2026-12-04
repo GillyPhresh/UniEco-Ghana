@@ -38,6 +38,22 @@ export async function getUniversities(limit?: number) {
   return (data || []) as Pick<University, 'id' | 'name' | 'official_name' | 'short_name' | 'abbreviation' | 'slug' | 'city' | 'region' | 'logo_url' | 'hero_image_url' | 'landmark_image_url' | 'logo_alt_text' | 'hero_alt_text' | 'description' | 'institution_type' | 'campus_launch_status' | 'is_enabled'>[];
 }
 
+export async function getIndexableUpdateIds() {
+  const client = createPublicServerClient();
+  const ids: string[] = [];
+  // Keyset pagination avoids losing rows at the database's default row limit.
+  while (ids.length < 40000) {
+    let query = client.from('campus_feed_public_items').select('id').order('id').limit(500);
+    if (ids.length) query = query.gt('id', ids[ids.length - 1]);
+    const { data, error } = await query;
+    if (error) throw error;
+    if (!data?.length) break;
+    ids.push(...data.map(row => String(row.id)));
+    if (data.length < 500) break;
+  }
+  return ids;
+}
+
 export async function getIndexableVendorSlugs(limit = 1000) {
   const supabase = await createClient();
   const { data } = await supabase

@@ -2,11 +2,14 @@ import type { MetadataRoute } from 'next';
 import { siteConfig } from '@/lib/constants/site';
 import {
   getIndexableEventSlugs,
+  getIndexableUpdateIds,
   getIndexableProductIds,
   getIndexableServiceIds,
   getIndexableVendorSlugs,
   getUniversities,
 } from '@/lib/data/public-queries';
+
+export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteConfig.url;
@@ -64,12 +67,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  const [universities, vendors, events, products, services] = await Promise.all([
+  const [universities, vendors, events, products, services, updateIds] = await Promise.all([
     getUniversities().catch(() => []),
     getIndexableVendorSlugs().catch(() => []),
     getIndexableEventSlugs().catch(() => []),
     getIndexableProductIds().catch(() => []),
     getIndexableServiceIds().catch(() => []),
+    getIndexableUpdateIds(),
   ]);
     const universityEntries: MetadataRoute.Sitemap = universities.map((uni) => ({
       url: `${base}/university/${uni.slug}`,
@@ -107,5 +111,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (path === '/events') return events.length > 0;
     return true;
   });
-  return [...staticIndexableEntries, ...universityEntries, ...vendorEntries, ...eventEntries, ...productEntries, ...serviceEntries];
+  const updateEntries = updateIds.map(id => ({url: `${base}/updates/${id}`}));
+  return [...staticIndexableEntries, ...universityEntries, ...vendorEntries, ...eventEntries, ...productEntries, ...serviceEntries, ...updateEntries];
 }
