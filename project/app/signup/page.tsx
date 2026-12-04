@@ -121,7 +121,7 @@ export default function SignUpPage() {
   return (
     <AuthLayout
       title="Join UniEco Ghana"
-      subtitle={institutionInvite ? 'Use the email address on your invitation.' : accountType ? undefined : 'Choose how you want to use UniEco.'}
+      subtitle={institutionInvite ? 'Use the email address on your invitation.' : accountType ? undefined : 'Are you here to shop, sell as a student or grow a business?'}
     >
       <div className="space-y-5">
         {authError && (
@@ -153,14 +153,14 @@ export default function SignUpPage() {
               {accountType && !institutionInvite && <div className="flex items-center justify-between gap-2 rounded-xl bg-muted/50 px-3 py-1">
                 <div className="min-w-0 py-2">
                   <p className="text-sm font-semibold">{registrationAccountName(accountType)}</p>
-                  <p className="text-xs text-muted-foreground">{accountType === 'buyer' ? 'Free · No registration payment' : 'Review your registration terms before finishing'}</p>
+                  <p className="text-xs text-muted-foreground">{accountType === 'buyer' ? 'Free to join. Choose your campus during setup.' : 'Set up your profile next. You’ll see any registration fee before you pay.'}</p>
                 </div>
                 <Button type="button" variant="ghost" onClick={() => { setAccountType(null); setAuthError(null); }} disabled={googleLoading || isSubmitting} className="min-h-11 shrink-0 px-2 text-primary">
-                  <ArrowLeft className="mr-1 size-3.5" /> Change
+                  <ArrowLeft className="mr-1 size-3.5" /> Change account type
                 </Button>
               </div>}
 
-              <p className="text-xs text-muted-foreground">Your registered name is public until you choose a nickname in Profile.</p>
+              <p className="text-xs text-muted-foreground">Your public profile shows your name by default. Prefer a nickname? Set one in Profile after signup.</p>
 
               <Button
                 variant="outline"

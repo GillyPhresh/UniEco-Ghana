@@ -41,10 +41,7 @@ export function AuthLayout({
             Your campus, in one place.
           </h2>
           <p className="max-w-md text-white/80">
-            Find trusted campus businesses, useful services, events and opportunities across Ghana.
-          </p>
-          <p className="max-w-md text-sm text-white/65">
-            A practical digital home for students and the communities around them.
+            Find a print shop before class, sell your textbooks after exams or discover a scholarship for your next step.
           </p>
         </div>
 

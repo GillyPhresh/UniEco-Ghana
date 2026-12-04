@@ -2,9 +2,9 @@ import { ChevronRight, GraduationCap, ShoppingBag, Store } from 'lucide-react';
 import type { RegistrationIntent } from '@/lib/auth/registration-access';
 
 const choices = {
-  buyer: { name: 'Student buyer', description: 'Shop, message and explore. No posting or referral links.', badge: 'Free', icon: ShoppingBag },
-  student: { name: 'Student seller', description: 'Sell and publish campus posts.', badge: 'Seller', icon: GraduationCap },
-  external_vendor: { name: 'Business', description: 'Register a business and submit it for approval.', badge: 'Business', icon: Store },
+  buyer: { name: 'Student buyer', description: 'Find what you need on campus and message sellers. You can switch to selling later.', badge: 'Free', icon: ShoppingBag },
+  student: { name: 'Student seller', description: 'List what you sell and share posts with your campus. Eligible sellers can earn referral rewards.', badge: '', icon: GraduationCap },
+  external_vendor: { name: 'Business', description: 'Reach students looking for your products or services. Create a business profile for review.', badge: '', icon: Store },
 } as const;
 
 export const registrationAccountName = (intent: RegistrationIntent) => choices[intent].name;
@@ -27,7 +27,7 @@ export function AccountChoices({
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-semibold">
             {name}
-            <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">{badge}</span>
+            {badge && <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">{badge}</span>}
           </span>
           <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">{description}</span>
         </span>
