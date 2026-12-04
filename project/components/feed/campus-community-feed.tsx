@@ -2,6 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import { PullToRefresh } from '@/components/pwa/pull-to-refresh';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { Upload } from 'tus-js-client';
@@ -274,8 +275,6 @@ export function CampusCommunityFeed() {
   const uploadLock = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const composerOrigin = useRef<HTMLElement | null>(null);
-  const touchOrigin = useRef<{ x: number; y: number } | null>(null);
-  const pullReadyRef = useRef(false);
 
   const canPost = registrationAccess?.can_publish === true;
   const showPostEntry = !authLoading && (!user || canPost);
@@ -466,32 +465,12 @@ export function CampusCommunityFeed() {
     timelineRef.current?.scrollIntoView({ block: 'start' });
   };
 
-  const refresh = () => {
+  const refresh = async () => {
     if (loadingFirstRef.current) return;
     setRefreshing(true);
-    void loadPage(false).finally(() => setRefreshing(false));
+    try { await loadPage(false); } finally { setRefreshing(false); }
   };
 
-  const handleTouchStart = (event: React.TouchEvent) => {
-    pullReadyRef.current = false;
-    const point = event.touches[0];
-    touchOrigin.current = window.scrollY <= 0 && event.touches.length === 1 ? { x: point.clientX, y: point.clientY } : null;
-  };
-
-  const handleTouchMove = (event: React.TouchEvent) => {
-    const start = touchOrigin.current;
-    const point = event.touches[0];
-    if (!start || !point) return;
-    pullReadyRef.current = window.scrollY <= 0 && event.touches.length === 1 && Math.abs(point.clientX - start.x) < 24 && point.clientY - start.y > 110;
-  };
-
-  const handleTouchEnd = () => {
-    if (pullReadyRef.current && window.scrollY <= 0) refresh();
-    touchOrigin.current = null;
-    pullReadyRef.current = false;
-  };
-
-  const handleTouchCancel = () => { touchOrigin.current = null; pullReadyRef.current = false; };
 
   const resetPostForm = () => { setCaption(''); setMediaFile(null); setPreviewFailed(false); setUploadStage(''); setUploadProgress(null); };
   const closePostDialog = (open: boolean) => {
@@ -700,7 +679,8 @@ export function CampusCommunityFeed() {
   return (
     <div data-campus-feed="social" className="campus-feed-surface min-h-[80dvh] bg-background [--site-header-height:calc(3.5rem+1px)]">
       <SiteHeader feedNavigation={feedMenu} />
-      <main id="main-content" onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} onTouchCancel={handleTouchCancel}>
+      <PullToRefresh onRefresh={refresh} />
+      <main id="main-content">
       <Suspense fallback={null}><FeedPostLocation onChange={setLinkedPostId} /></Suspense>
       <div className="mx-auto grid w-full max-w-[77rem] sm:px-6 lg:grid-cols-[minmax(9rem,13rem)_minmax(0,36rem)] lg:justify-center lg:gap-10 xl:grid-cols-[minmax(10rem,13rem)_minmax(0,36rem)_minmax(13rem,16rem)]">
         <aside className="hidden lg:block" aria-label="Explore UniEco">

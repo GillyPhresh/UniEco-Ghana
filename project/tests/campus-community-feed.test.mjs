@@ -15,8 +15,8 @@ test('homepage is a real community feed and keeps the university directory separ
   assert.match(feed, /My campus/);
   assert.match(feed, /Following/);
   assert.match(feed, /resolveFeedScope\(selectedScope, hasUniversity, canFollow, Boolean\(linkedPostId\)\)/);
-  assert.match(feed, /onTouchStart=\{handleTouchStart\} onTouchMove=\{handleTouchMove\} onTouchEnd=\{handleTouchEnd\}/);
-  assert.match(feed, /pullReadyRef\.current && window\.scrollY <= 0/);
+  assert.match(feed, /<PullToRefresh onRefresh=\{refresh\}/);
+  assert.match(feed, /await loadPage\(false\)/);
   assert.doesNotMatch(page, /overflow-hidden/);
   assert.match(feed, /href="\/universities"/);
   assert.match(feed, /href="\/updates"/);
@@ -161,7 +161,7 @@ test('post composer prepares accepted video containers for phone-friendly inline
   assert.match(feed, /if \(uploadLock\.current\) return/);
   assert.match(feed, /uploadedBucket && uploadPath && \(!publishAttempted \|\| publishRejected\)/);
   assert.match(feed, /void loadPage\(false\)/);
-  assert.doesNotMatch(feed, /await loadPage\(false\);/);
+  assert.doesNotMatch(feed.slice(feed.indexOf('const submitPost ='), feed.indexOf('const submitReport =')), /await loadPage\(false\);/);
 });
 
 test('prepared videos publish through the same public feed-media path as photos', async () => {

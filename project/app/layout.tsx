@@ -6,6 +6,7 @@ import { ServiceWorkerRegister } from '@/components/pwa/service-worker-register'
 import { OfflineIndicator } from '@/components/pwa/offline-indicator';
 import { InstallPrompt } from '@/components/pwa/install-prompt';
 import { UpdateBanner } from '@/components/pwa/update-banner';
+import { PullToRefresh } from '@/components/pwa/pull-to-refresh';
 import { MobileBottomNav } from '@/components/pwa/mobile-bottom-nav';
 import { InstallPromptProvider } from '@/hooks/use-install-prompt';
 import { PageViewTracker } from '@/components/analytics/page-view-tracker';
@@ -145,6 +146,7 @@ export default function RootLayout({
             <ServiceWorkerRegister />
             <OfflineIndicator />
             <UpdateBanner />
+            <PullToRefresh />
             <InstallPrompt />
             {children}
             <MobileBottomNav />

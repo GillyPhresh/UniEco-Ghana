@@ -509,3 +509,4 @@ body:has([data-chat-app]) { overflow: hidden; }
   background: radial-gradient(ellipse at 90% 5%, #1c855a 0, transparent 58%),
     repeating-linear-gradient(115deg, #ffffff10 0 1px, transparent 1px 18px), #103b2c;
 }
+.unieco-pull-enabled { overscroll-behavior-y: contain; }
