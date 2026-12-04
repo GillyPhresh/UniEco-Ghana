@@ -6,6 +6,8 @@ import { useAuth } from '@/lib/auth/auth-context';
 import { supabase } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { followupPhoneDigits } from '@/lib/registration/phone';
+import { FollowupActions } from '@/components/admin/registration-followup-actions';
 
 type Contact = {
   id: string; created_at: string; kind: string; full_name: string | null; email: string | null;
@@ -17,10 +19,14 @@ const pageSize = 25;
 const labels: Record<string,string> = { buyer: 'Buyer setup', student: 'Student seller setup', external_vendor: 'Business setup',
   undecided: 'Account setup', student_completed: 'Student registered', vendor_completed: 'Business registered' };
 
+function emailLink(value: string | null) {
+  return value && /^[^\s@,;:?<>]+@[^\s@,;:?<>]+\.[^\s@,;:?<>]+$/.test(value)
+    ? `mailto:${encodeURIComponent(value).replace('%40','@')}` : undefined;
+}
+
 function ContactLine({ label, value, phone = false }: { label: string; value: string | null; phone?: boolean }) {
-  const href = !value ? undefined : phone
-    ? (/^\+?[\d ()-]{5,24}$/.test(value) ? `tel:${value.replace(/[^+\d]/g,'')}` : undefined)
-    : (/^[^\s@,;:?<>]+@[^\s@,;:?<>]+\.[^\s@,;:?<>]+$/.test(value) ? `mailto:${encodeURIComponent(value).replace('%40','@')}` : undefined);
+  const digits = phone ? followupPhoneDigits(value) : null;
+  const href = phone ? (digits ? `tel:+${digits}` : undefined) : emailLink(value);
   return <div className="min-w-0">
     <dt className="text-xs text-muted-foreground">{label}</dt>
     <dd className="break-all text-sm">{href ? <a className="inline-flex min-h-[44px] items-center font-medium text-primary underline" href={href}>{value}</a>
@@ -73,6 +79,8 @@ function ContactList({ view }: { view: 'pending' | 'completed' }) {
             <ContactLine label="Business email" value={row.business_email}/>
           </>}
         </dl>
+        {view === 'pending' && <FollowupActions name={row.full_name} accountPhone={row.phone} businessPhone={row.business_phone}
+          email={emailLink(row.email) ?? emailLink(row.business_email)} />}
       </CardContent></Card>)}
     <nav aria-label="Contact pages" className="flex justify-between">
       <Button variant="outline" disabled={pages.length<2 || status==='loading'} onClick={()=>setPages(p=>p.slice(0,-1))}>Previous</Button>

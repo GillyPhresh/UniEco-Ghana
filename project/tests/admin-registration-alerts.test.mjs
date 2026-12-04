@@ -1,9 +1,39 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { testModules } from './helpers/load-typescript.mjs';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 const root = new URL('..', import.meta.url);
 const read = (path) => readFile(new URL(path, root), 'utf8');
+
+test('follow-up chooser offers distinct submitted phones, or email when neither is usable', () => {
+  const { FollowupActions } = testModules()('components/admin/registration-followup-actions.tsx');
+  const render = (props) => renderToStaticMarkup(createElement(FollowupActions, props));
+  const both = render({ accountPhone: '0240000000', businessPhone: '+233550000000' });
+  for (const digits of ['233240000000', '233550000000']) {
+    assert.ok(both.includes('href="https://wa.me/' + digits + '"'));
+    assert.ok(both.includes('href="tel:+' + digits + '"'));
+  }
+  assert.equal(render({ accountPhone: '0240000000', businessPhone: '+233240000000' }).match(/wa\.me/g).length, 1);
+  assert.match(render({ businessPhone: '0550000000' }), /wa\.me\/233550000000/);
+  const fallback = render({ accountPhone: 'invalid', email: 'mailto:demo@example.test' });
+  assert.match(fallback, /href="mailto:demo@example.test"/);
+  assert.doesNotMatch(fallback, /wa\.me|tel:/);
+  assert.match(render({}), /No contact method on file/);
+});
+
+test('registration phone actions use international digits and never dial malformed input', () => {
+  const { followupPhoneDigits } = testModules()('lib/registration/phone.ts');
+  for (const input of ['024 000 0000', '(024) 000-0000', '+233240000000', '233240000000', '00233240000000', '240000000']) {
+    assert.equal(followupPhoneDigits(input), '233240000000');
+  }
+  assert.equal(followupPhoneDigits('+1 (202) 555-0100'), '12025550100');
+  for (const input of [null, '', 'abc', '1234', '+23312', '+2330240000000', '0240000000;ext=12', '+++1234567890']) {
+    assert.equal(followupPhoneDigits(input), null);
+  }
+});
 
 test('registration alerts are private, deduplicated, and include completed and stalled follow-ups', async () => {
   const migration = await read('supabase/migrations/20261109150000_0192_super_admin_registration_followups.sql');
