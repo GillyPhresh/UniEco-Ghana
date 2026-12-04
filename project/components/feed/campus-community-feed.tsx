@@ -679,7 +679,7 @@ export function CampusCommunityFeed() {
           <DropdownMenuTrigger asChild>
             <button type="button" aria-label={`Choose a feed, currently ${scopes.find(item => item.id === scope)?.label ?? 'Across Ghana'}`}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-foreground focus-visible:ring-2 focus-visible:ring-ring">
-              <span className="font-display text-base lg:text-[1.65rem] font-bold leading-none tracking-[-.075em]"><span className="lg:hidden">{scopes.find(item => item.id === scope)?.label ?? 'Across Ghana'}</span><span className="hidden lg:inline">UniEco</span></span>
+              <span className="font-display text-[1.65rem] font-bold leading-none tracking-[-.065em]">UniEco</span>
               <ChevronDown className="h-4 w-4 shrink-0" strokeWidth={1.85} aria-hidden="true" />
             </button>
           </DropdownMenuTrigger>
@@ -722,7 +722,7 @@ export function CampusCommunityFeed() {
         <section ref={timelineRef} className="mx-auto w-full min-w-0 max-w-[36rem] scroll-mt-[var(--site-header-height)]" aria-labelledby="campus-community-heading">
           <h1 id="campus-community-heading" className="sr-only">Campus feed</h1>
           <div className="flex items-center justify-between gap-2 px-3 py-1 lg:hidden">
-            {feedMenu}
+            <span className="text-sm font-semibold text-muted-foreground">{scopes.find(item => item.id === scope)?.label ?? 'Across Ghana'}</span>
             {showPostEntry && <button type="button" onClick={openComposer} aria-label="Create a campus post" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><SquarePlus aria-hidden="true" size={21}/>Create post</button>}
           </div>
           {!clips && !authLoading && user && <CampusStories key={user.id} userId={user.id} canPost={canPost} avatar={getPublicAvatarUrl(user.profile?.avatar_url)} />}

@@ -36,7 +36,9 @@ test('footer navigation stays visible and uses comfortable tap targets on mobile
 test('public footer replaces the student-built slogan with useful onboarding and support cues', async () => {
   const footer = await read('components/layout/site-footer.tsx');
   assert.doesNotMatch(footer, /Built for students, by students\. Made in Ghana\./);
-  assert.match(footer, /Find your place on UniEco/);
+  assert.match(footer, /More links &amp; contacts/);
+  assert.match(footer, /href="\/about"/);
+  assert.match(await read('components/layout/site-header.tsx'), /!isFeedHeader && <div className="ghana-stripe/);
   assert.match(footer, /href="\/universities"[\s\S]*Find my school/);
   assert.match(footer, /href="\/signup"[\s\S]*Join UniEco/);
   assert.match(footer, /Contact UniEco support/);

@@ -103,8 +103,7 @@ export function SiteHeader({ feedNavigation }: { feedNavigation?: ReactNode } = 
   return (
     <header data-home-feed-header={isFeedHeader ? '' : undefined} role="banner" className={`sticky top-0 z-50 w-full border-b border-border/80 transition-shadow ${isFeedHeader ? 'bg-background' : 'bg-card/95 backdrop-blur-xl'} ${!isFeedHeader && scrolled ? 'shadow-sm' : ''}`}>
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-1 px-2 sm:gap-3 sm:px-6 lg:h-16">
-        <Logo className={isFeedHeader ? 'lg:hidden' : undefined} />
-        {isFeedHeader && <div className="hidden lg:block">{feedNavigation}</div>}
+        {isFeedHeader ? <div className="min-w-0">{feedNavigation}</div> : <Logo />}
 
         {!isFeedHeader && <form onSubmit={submitSearch} className="relative hidden min-w-0 flex-1 lg:flex lg:max-w-[24rem]">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -239,7 +238,7 @@ export function SiteHeader({ feedNavigation }: { feedNavigation?: ReactNode } = 
           </Sheet>
         </div>
       </div>
-      <div className="ghana-stripe h-[3px] w-full" aria-hidden="true" />
+      {!isFeedHeader && <div className="ghana-stripe h-[3px] w-full" aria-hidden="true" />}
     </header>
   );
 }
