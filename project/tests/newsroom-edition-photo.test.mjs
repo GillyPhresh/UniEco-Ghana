@@ -45,6 +45,10 @@ test('real raster export uses the exact cleared source photo and prints its cred
  const img=sharp(Buffer.from(await response.arrayBuffer()));
  assert.deepEqual(reads,[story.media_url]);assert.equal(response.headers.get('X-UniEco-Photo-Type'),'story');
  const pixel=await img.extract({left:540,top:400,width:1,height:1}).raw().toBuffer();assert.ok(pixel[0]>195&&pixel[1]<85);
+ const publicFlyer=await renderUpdateFlyer(story,{format:'jpeg'});
+ assert.equal(publicFlyer.headers.get('Content-Type'),'image/jpeg');
+ const publicPixel=await sharp(Buffer.from(await publicFlyer.arrayBuffer())).extract({left:540,top:400,width:1,height:1}).raw().toBuffer();
+ assert.ok(publicPixel[0]>195&&publicPixel[1]<85);
 });
 test('all update sections require a cleared story photo for JPEG and PNG downloads',async()=>{
  const render=testModules()('lib/ai/flyer.tsx').renderUpdateFlyer;

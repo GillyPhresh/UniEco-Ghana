@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Download, Link2, Loader2, Share2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth/auth-context';
-import { FlyerPhotoPermission } from './flyer-photo-permission';
 import { EditorFlyerUpload } from './editor-flyer-upload';
 import { briefHref } from '@/lib/ai/news-desk';
 import { Button } from '@/components/ui/button';
@@ -24,7 +23,6 @@ function supportsFileShare(file?: File) {
 export function CampusUpdateActions({ id, title, publisher=false, preload = false, compact = false, shareOnly = false }: Props) {
   const {user}=useAuth();
   const editor=user?.role==='super_admin';
-  const [revision,setRevision]=useState(0);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [manualUrl, setManualUrl] = useState('');
@@ -33,7 +31,7 @@ export function CampusUpdateActions({ id, title, publisher=false, preload = fals
   const [preview, setPreview] = useState('');
   const requestRef = useRef<AbortController | null>(null);
   const anchorRef = useRef<HTMLDivElement>(null);
-  const flyerUrl = '/api/campus-feed/alert-card?'+(publisher?'publisher=':'id=') + encodeURIComponent(id) + '&format=jpeg'+(revision?'&v='+revision:'');
+  const flyerUrl = '/api/campus-feed/alert-card?'+(publisher?'publisher=':'id=') + encodeURIComponent(id) + '&format=jpeg';
   const file = prepared?.id === id ? prepared.file : null;
 
   const prepare = useCallback(() => {
@@ -127,7 +125,7 @@ export function CampusUpdateActions({ id, title, publisher=false, preload = fals
       }}>
         <DialogHeader className="pr-10">
           <DialogTitle>Share flyer</DialogTitle>
-          <DialogDescription>{file ? 'The photo and update are together in one JPEG. Share it or download it below.' : status === 'missing' ? editor ? 'To make this flyer, confirm permission for the source photo or choose your own photo of this story below.' : 'No cleared story photo is available for this flyer. You can still share the UniEco article.' : 'Checking the story photo…'}</DialogDescription>
+          <DialogDescription>{file ? 'The photo and update are together in one JPEG. Share it or download it below.' : status === 'missing' ? 'No usable story photo was available. You can still share the article link.' : 'Checking the story photo…'}</DialogDescription>
         </DialogHeader>
         {preview && <figure className="flex justify-center overflow-hidden rounded-lg bg-muted p-1.5">
           {/* The preview is the exact local File being shared, not a second remote image. */}
@@ -145,8 +143,7 @@ export function CampusUpdateActions({ id, title, publisher=false, preload = fals
           <Button type="button" variant="ghost" className="h-11" onClick={() => void copyLink()}><Link2 className="mr-2 h-4 w-4" />Copy story link</Button>
         </div>
         {manualUrl && <label className="grid min-w-0 gap-1 text-xs">Copy this story link<input readOnly className="w-full min-w-0 rounded border bg-background p-2" value={manualUrl} onFocus={(event) => event.currentTarget.select()} /></label>}
-        {editor&&<><FlyerPhotoPermission key={id} id={id} onSaved={()=>{requestRef.current?.abort();requestRef.current=null;setPrepared(null);setRevision(v=>v+1);}}/>
-          <EditorFlyerUpload key={'upload:'+id} id={id} onReady={newFile=>{requestRef.current?.abort();requestRef.current=null;setPrepared({id,file:newFile});setStatus('idle');}}/></>}
+        {editor && status==='missing' && <EditorFlyerUpload key={'upload:'+id} id={id} onReady={newFile=>{requestRef.current?.abort();requestRef.current=null;setPrepared({id,file:newFile});setStatus('idle');}}/>}
       </DialogContent>
     </Dialog>
   </div>;

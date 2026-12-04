@@ -122,10 +122,9 @@ export async function renderUpdatePhoto(data: FlyerItem) {
 }
 
 export async function renderUpdateFlyer(data: FlyerItem, options: UpdateFlyerOptions = {}) {
-  // A campus publisher's preview is not a redistribution licence either.
   const [logo, visual, fonts] = await Promise.all([updateFlyerLogoData(), options.editorPhoto
     ? {background:{src:'data:image/jpeg;base64,'+options.editorPhoto.bytes.toString('base64'),credit:options.editorPhoto.credit,description:'Publisher photo',attributionRequired:false},portraits:[]}
-    : resolveFlyerVisual({...data,licensedOnly:true}, data.clearedCredit!==null && (!options.draft || !!data.clearedCredit)), flyerFonts()]);
+    : resolveFlyerVisual({...data,licensedOnly:!!options.draft}, data.clearedCredit!==null && (!options.draft || !!data.clearedCredit)), flyerFonts()]);
   if (!visual || visual.background.description !== 'Publisher photo') return Response.json({code:'story_photo_unavailable'}, {status:422, headers:{'Cache-Control':'no-store'}});
   const title = oneLine(data.title, 220, 'Campus update');
   const summary = updateSummary(data.excerpt, data.title, title.length > 135 ? 82 : 138);

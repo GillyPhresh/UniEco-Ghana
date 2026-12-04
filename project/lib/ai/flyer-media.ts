@@ -23,8 +23,8 @@ const pending = new Map<string, Promise<PublisherVisual>>();
 const saved = new Map<string, { until: number; data: PublisherVisual }>();
 
 async function fetchStoryVisuals(article: URL, story: Story): Promise<PublisherVisual> {
-  const cleared=story.clearedCredit && storyAsset(story);
-  if(cleared && story.clearedCredit){
+  const cleared=(story.clearedCredit || (!story.licensedOnly && story.source_id==='publisher-wire')) && storyAsset(story);
+  if(cleared){
     // The approved asset is pinned to this exact story and thumbnail. Do not substitute another URL or redirect.
     const asset=new URL(cleared.url), hosts=[publisherHost(asset.hostname)], signal=publisherDeadline(12_000);
     const policy=await loadPublisherPolicy(asset.href,hosts,signal);
@@ -35,7 +35,7 @@ async function fetchStoryVisuals(article: URL, story: Story): Promise<PublisherV
     const meta=await image.metadata();
     if(!meta.format || !formats.includes(meta.format)||!meta.width||!meta.height||meta.width<640||meta.height<400||(meta.pages||1)>1)return noPhotos;
     const bytes=await image.timeout({seconds:2}).rotate().resize({width:1080,height:852,fit:'inside',withoutEnlargement:true}).jpeg({quality:89}).toBuffer();
-    return {background:{src:jpeg(bytes),description:'Publisher photo',credit:story.clearedCredit},portraits:[]};
+    return {background:{src:jpeg(bytes),description:'Publisher photo',credit:story.clearedCredit || ('Source: '+(story.source_label || article.hostname))},portraits:[]};
   }
   const hosts = [publisherHost(article.hostname)];
   const signal = publisherDeadline(16_000);
