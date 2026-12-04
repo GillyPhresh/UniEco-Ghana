@@ -13,15 +13,36 @@ test('follow-up chooser offers distinct submitted phones, or email when neither 
   const render = (props) => renderToStaticMarkup(createElement(FollowupActions, props));
   const both = render({ accountPhone: '0240000000', businessPhone: '+233550000000' });
   for (const digits of ['233240000000', '233550000000']) {
-    assert.ok(both.includes('href="https://wa.me/' + digits + '"'));
+    assert.ok(both.includes('href="https://wa.me/' + digits + '?text='));
     assert.ok(both.includes('href="tel:+' + digits + '"'));
   }
   assert.equal(render({ accountPhone: '0240000000', businessPhone: '+233240000000' }).match(/wa\.me/g).length, 1);
   assert.match(render({ businessPhone: '0550000000' }), /wa\.me\/233550000000/);
   const fallback = render({ accountPhone: 'invalid', email: 'mailto:demo@example.test' });
-  assert.match(fallback, /href="mailto:demo@example.test"/);
+  assert.match(fallback, /href="mailto:demo@example.test\?subject=/);
   assert.doesNotMatch(fallback, /wa\.me|tel:/);
   assert.match(render({}), /No contact method on file/);
+});
+
+test('WhatsApp and email open editable registration support drafts; calls remain plain dial links', () => {
+  const { FollowupActions } = testModules()('components/admin/registration-followup-actions.tsx');
+  const draft = (props, scheme) => {
+    const html = renderToStaticMarkup(createElement(FollowupActions, props));
+    const href = [...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]).find(link => link.startsWith(scheme));
+    return new URL(href.replaceAll('&amp;', '&'));
+  };
+  const contact = {name: '  Ési-Marfo Owusu', accountPhone: '0240000000'};
+  const text = draft(contact, 'https:').searchParams.get('text');
+  assert.match(text, /^Hi Ési-Marfo!/);
+  assert.ok(text.includes('https://www.uniecoghana.com/signin'));
+  assert.ok(text.includes('reply here'));
+  assert.equal(draft(contact, 'tel:').href, 'tel:+233240000000');
+  const mail = draft({ name: contact.name, email: 'mailto:test@example.org' }, 'mailto:');
+  assert.equal(mail.searchParams.get('subject'), 'Help with your UniEco Ghana registration');
+  assert.equal(mail.searchParams.get('body').replaceAll('\r\n', '\n'), text);
+  for (const name of [null, '   ', 'person@example.org']) {
+    assert.match(draft({ ...contact, name }, 'https:').searchParams.get('text'), /^Hello!/);
+  }
 });
 
 test('registration phone actions use international digits and never dial malformed input', () => {
