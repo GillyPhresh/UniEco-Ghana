@@ -22,7 +22,10 @@ test('admin shell provides a mobile-first navigation and connectivity contract',
   assert.match(source, /Find a tool/);
   assert.match(source, /aria-expanded=\{isExpanded\}/);
   assert.match(source, /pb-\[calc\(5rem\+env\(safe-area-inset-bottom\)\)\]/);
-  assert.match(source, /min-h-\[100dvh\]/);
+  assert.match(source, /h-\[100dvh\]/);
+  const shell = source.slice(source.indexOf('export function AdminLayout'));
+  assert.equal(shell.match(/\{children\}/g)?.length, 1, 'mount a single admin page across breakpoints');
+  assert.match(shell, /min-h-0 min-w-0 w-full flex-1 overflow-auto/);
 });
 
 test('management destinations are organized into compact, task-based menu groups', () => {

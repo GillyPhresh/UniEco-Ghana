@@ -425,7 +425,7 @@ function PendingActionLinks({ actions }: { actions: Array<{ label: string; value
     <section aria-labelledby="pending-actions-title" className="space-y-3">
       <h2 id="pending-actions-title" className="text-sm font-semibold text-foreground">Pending actions</h2>
       {outstanding.length === 0 ? <p className="text-sm text-muted-foreground">No outstanding items in these queues.</p> : (
-        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 sm:gap-3 lg:grid-cols-4">
           {outstanding.map(action => (
             <Link key={action.href} href={action.href} className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
               <Card className="h-full transition-colors hover:border-primary/50">

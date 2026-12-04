@@ -294,7 +294,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
   );
 
   return (
-      <div className="flex min-h-[100dvh] bg-[#eef1f5] lg:h-screen lg:overflow-hidden">
+      <div className="flex h-[100dvh] min-h-0 w-full min-w-0 overflow-hidden bg-background">
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-slate-800 bg-[#0b1220] xl:w-[17rem] lg:block">
         {sidebar('desktop')}
@@ -302,11 +302,11 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
 
       {/* Mobile sidebar */}
       <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-        <div className="flex min-h-[100dvh] flex-1 flex-col lg:hidden">
+        <div className="workspace-page flex min-h-0 min-w-0 flex-1 flex-col">
           {/* Top bar */}
-          <header className="sticky top-0 z-30 flex h-[4.25rem] items-center gap-3 border-b border-border bg-white/95 px-3 shadow-[0_1px_0_rgba(15,23,42,0.03)] backdrop-blur sm:px-4">
+          <header className="z-30 flex h-14 shrink-0 lg:hidden items-center gap-3 border-b border-border bg-white/95 px-3 shadow-[0_1px_0_rgba(15,23,42,0.03)] backdrop-blur sm:px-4">
             <SheetTrigger asChild>
-              <Button variant="outline" size="icon" className="h-10 w-10 shrink-0 rounded-xl" aria-label="Open management menu">
+              <Button variant="outline" size="icon" className="h-11 w-11 shrink-0 rounded-xl" aria-label="Open management menu">
                 <Menu className="h-5 w-5" />
               </Button>
             </SheetTrigger>
@@ -323,21 +323,17 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
               aria-label={isOnline ? 'Device online' : 'Device offline'}
             />
           </header>
-          <div className="ghana-stripe h-[3px] w-full" aria-hidden="true" />
+          <div className="ghana-stripe h-[3px] w-full shrink-0 lg:hidden" aria-hidden="true" />
 
           {!isOnline && (
-            <div className="flex items-center gap-2 border-b border-warning/30 bg-warning/10 px-4 py-2 text-xs text-warning-foreground" role="status">
+            <div className="flex items-center gap-2 lg:hidden border-b border-warning/30 bg-warning/10 px-4 py-2 text-xs text-warning-foreground" role="status">
               <WifiOff className="h-4 w-4 shrink-0" />
               <span>You’re offline. Changes aren’t being saved—reconnect and try again.</span>
             </div>
           )}
 
-          {/* Main content */}
-          <main className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom))]">
-            {children}
-          </main>
 
-          <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] pt-2 shadow-[0_-6px_20px_rgba(15,23,42,0.08)] backdrop-blur" aria-label="Mobile admin shortcuts">
+          <nav className="fixed inset-x-0 bottom-0 z-30 lg:hidden border-t border-border bg-card/95 px-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] pt-2 shadow-[0_-6px_20px_rgba(15,23,42,0.08)] backdrop-blur" aria-label="Mobile admin shortcuts">
             <div className="mx-auto grid max-w-lg grid-cols-4 gap-1 rounded-2xl border border-border/80 bg-white/95 p-1 shadow-[0_-8px_28px_rgba(15,23,42,0.08)]">
               {mobileQuickLinks.map(({ href, label, icon: Icon }) => {
                 const isActive = pathname === href || (href !== '/admin' && pathname.startsWith(href));
@@ -361,15 +357,8 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
               </SheetTrigger>
             </div>
           </nav>
-        </div>
-        <SheetContent side="left" className="w-[88vw] max-w-[22rem] border-white/10 bg-[#0b1220] p-0 text-white">
-          {sidebar('mobile')}
-        </SheetContent>
-      </Sheet>
 
-      {/* Desktop content area */}
-      <div className="workspace-page hidden h-screen min-w-0 flex-1 flex-col overflow-hidden lg:flex">
-        <header className="sticky top-0 z-20 flex min-h-[4.25rem] items-center justify-between gap-6 border-b border-slate-200/80 bg-white/95 px-6 shadow-[0_1px_8px_rgba(15,23,42,0.035)] backdrop-blur-xl xl:px-8">
+        <header className="sticky top-0 z-20 hidden lg:flex min-h-[4.25rem] items-center justify-between gap-6 border-b border-slate-200/80 bg-white/95 px-6 shadow-[0_1px_8px_rgba(15,23,42,0.035)] backdrop-blur-xl xl:px-8">
           <div className="min-w-0">
             <div className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-slate-400">
               <span>Management console</span><ChevronRight className="h-3 w-3" />
@@ -391,12 +380,16 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </header>
-        <div className="ghana-stripe h-[3px] w-full shrink-0" aria-hidden="true" />
-        {!isOnline && <div className="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-6 py-2 text-xs text-amber-900" role="status"><WifiOff className="h-4 w-4 shrink-0" /><span>You’re offline. Changes aren’t being saved—reconnect and try again.</span></div>}
-        <main className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
+        <div className="ghana-stripe hidden h-[3px] w-full shrink-0 lg:block" aria-hidden="true" />
+        {!isOnline && <div className="hidden lg:flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-6 py-2 text-xs text-amber-900" role="status"><WifiOff className="h-4 w-4 shrink-0" /><span>You’re offline. Changes aren’t being saved—reconnect and try again.</span></div>}
+        <main className="min-h-0 min-w-0 w-full flex-1 overflow-auto overscroll-contain pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
           {children}
         </main>
       </div>
+      <SheetContent side="left" className="h-[100dvh] w-[88vw] max-w-[22rem] border-white/10 bg-[#0b1220] p-0 text-white">
+        {sidebar('mobile')}
+      </SheetContent>
+      </Sheet>
     </div>
   );
 }
