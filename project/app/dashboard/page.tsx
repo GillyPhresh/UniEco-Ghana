@@ -310,9 +310,6 @@ function DashboardContent() {
                     <Clock className="h-4 w-4 text-primary" />
                     Recently viewed
                   </h2>
-                  <Link href="/dashboard/recent" className="text-xs text-primary hover:underline">
-                    View all
-                  </Link>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   {recentVendors.map((vendor) => (

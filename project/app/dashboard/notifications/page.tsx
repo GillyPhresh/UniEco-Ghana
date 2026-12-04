@@ -30,6 +30,7 @@ function normalizeNotificationActionUrl(value: string | null | undefined): strin
     const parsed = new URL(value.trim(), window.location.origin);
     const trustedHosts = new Set([window.location.hostname, 'uniecoghana.com', 'www.uniecoghana.com']);
     if (!['http:', 'https:'].includes(parsed.protocol) || !trustedHosts.has(parsed.hostname)) return null;
+    if (parsed.pathname.startsWith('//')) return null;
     return `${parsed.pathname || '/'}${parsed.search}${parsed.hash}`;
   } catch {
     return null;

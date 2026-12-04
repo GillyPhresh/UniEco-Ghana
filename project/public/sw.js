@@ -1,25 +1,12 @@
 /*
   UniEco Ghana — Service Worker
-  Production caching strategy:
-  - App shell (static assets, fonts, JS, CSS): Cache First, fall back to network
-  - Navigation (pages): Network First, fall back to cache, then offline page
-  - Public API GETs (cached business/product info): Stale While Revalidate
-  - Sensitive/private requests (auth, payments, messages, admin): Network Only (never cached)
-  - Non-GET requests: Network Only (never cached)
+  Cache only public immutable build assets. Navigation always goes to the
+  network or a generic offline notice; no user HTML or API data is stored.
 */
 
 // Bump both caches when the client shell changes so installed mobile PWAs do
 // not keep serving a stale bundle after a production deployment.
-const SHELL_CACHE = 'unieco-shell-v5';
-const CONTENT_CACHE = 'unieco-content-v5';
-const OFFLINE_URL = '/offline';
-
-const SHELL_ASSETS = [
-  '/',
-  '/offline',
-  '/manifest.webmanifest',
-  '/UniEco%20Ghana%20Logo%20(No%20Background)paystack.png',
-];
+const SHELL_CACHE = 'unieco-shell-v6';
 
 // Paths that must NEVER be cached — sensitive or user-specific data
 const NEVER_CACHE_PATTERNS = [
@@ -41,25 +28,8 @@ const NEVER_CACHE_PATTERNS = [
   '/onboarding',
 ];
 
-// API paths that return public, cacheable content
-const PUBLIC_API_PATTERNS = [
-  '/rest/v1/businesses',
-  '/rest/v1/products',
-  '/rest/v1/services',
-  '/rest/v1/events',
-  '/rest/v1/universities',
-  '/rest/v1/categories',
-  '/rest/v1/business_hours',
-];
-
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(SHELL_CACHE)
-      .then((cache) => cache.addAll(SHELL_ASSETS))
-      .catch(() => {})
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', (event) => {
@@ -69,7 +39,7 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k !== SHELL_CACHE && k !== CONTENT_CACHE)
+            .filter((k) => /^unieco-(shell|content)-v\d+$/.test(k) && k !== SHELL_CACHE)
             .map((k) => caches.delete(k))
         )
       )
@@ -153,7 +123,7 @@ self.addEventListener('notificationclick', (event) => {
       // Keep the click inside the UniEco app even when a notification was
       // created with the canonical www URL while the PWA is open on no-www.
       const existing = clients.find(
-        (client) => client.url.startsWith(self.location.origin) && 'focus' in client
+        (client) => new URL(client.url).origin === self.location.origin && 'focus' in client
       );
       if (existing) {
         if ('navigate' in existing) await existing.navigate(targetHref);
@@ -177,6 +147,7 @@ function resolveNotificationUrl(rawUrl) {
       'www.uniecoghana.com',
     ]);
     if (!trustedHosts.has(parsed.hostname)) return fallback;
+    if (parsed.pathname.startsWith('//')) return fallback;
 
     return `${parsed.pathname || '/'}${parsed.search}${parsed.hash}`;
   } catch {
@@ -188,19 +159,11 @@ function shouldNeverCache(url) {
   return NEVER_CACHE_PATTERNS.some((p) => url.pathname.startsWith(p));
 }
 
-function isPublicApi(url) {
-  return PUBLIC_API_PATTERNS.some((p) => url.pathname.includes(p));
-}
-
-function isStaticAsset(request, url) {
-  return (
-    request.destination === 'style' ||
-    request.destination === 'script' ||
-    request.destination === 'font' ||
-    request.destination === 'image' ||
-    request.destination === 'manifest' ||
-    url.pathname.startsWith('/_next/static/')
-  );
+function offlineResponse() {
+  return new Response('<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UniEco Ghana · Offline</title><main><h1>You’re offline</h1><p>Reconnect to load this page.</p><a href="">Try again</a></main></html>', {
+    status: 503,
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' },
+  });
 }
 
 self.addEventListener('fetch', (event) => {
@@ -216,71 +179,28 @@ self.addEventListener('fetch', (event) => {
   // Sensitive/private paths — always network only, never cached
   if (shouldNeverCache(url)) return;
 
-  // Navigation requests — network first, fall back to cache, then offline
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CONTENT_CACHE).then((cache) => cache.put(request, copy));
-          return response;
-        })
-        .catch(() =>
-          caches.match(request).then((r) => r || caches.match(OFFLINE_URL))
-        )
-    );
+    event.respondWith(fetch(request).catch(offlineResponse));
     return;
   }
 
-  // Public API GETs — stale while revalidate
-  if (isPublicApi(url)) {
-    event.respondWith(
-      caches.match(request).then((cached) => {
-        const network = fetch(request)
-          .then((response) => {
-            if (response.ok) {
-              const copy = response.clone();
-              caches.open(CONTENT_CACHE).then((cache) => cache.put(request, copy));
-            }
-            return response;
-          })
-          .catch(() => cached);
-        return cached || network;
-      })
-    );
-    return;
-  }
+  if (!url.pathname.startsWith('/_next/static/') || url.search ||
+      request.headers.has('authorization') || request.headers.has('range') ||
+      request.cache === 'no-store') return;
 
-  // Static assets — cache first, fall back to network
-  if (isStaticAsset(request, url)) {
-    event.respondWith(
-      caches.match(request).then((cached) => {
-        if (cached) {
-          // Revalidate in background
-          fetch(request)
-            .then((response) => {
-              if (response.ok) {
-                const copy = response.clone();
-                caches.open(SHELL_CACHE).then((cache) => cache.put(request, copy));
-              }
-            })
-            .catch(() => {});
-          return cached;
-        }
-        return fetch(request).then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(SHELL_CACHE).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        });
-      })
-    );
-    return;
-  }
-
-  // Default — try network, fall back to cache
-  event.respondWith(
-    fetch(request).catch(() => caches.match(request))
-  );
+  event.respondWith((async () => {
+    let cache;
+    try {
+      cache = await caches.open(SHELL_CACHE);
+      const hit = await cache.match(request);
+      if (hit) return hit;
+    } catch { /* Storage unavailable: still serve the network response. */ }
+    const response = await fetch(request);
+    const control = response.headers.get('cache-control') || '';
+    if (cache && response.status === 200 && !response.redirected && /\bpublic\b/i.test(control) &&
+        /\bimmutable\b/i.test(control) && !/\b(private|no-store|no-cache)\b/i.test(control)) {
+      try { await cache.put(request, response.clone()); } catch { /* e.g. device storage full */ }
+    }
+    return response;
+  })());
 });

@@ -185,5 +185,7 @@ export async function updateSession(request: NextRequest) {
     }
   }
 
+  // Even a public URL may return refreshed cookies or personalized content.
+  if (hasSessionCookie) supabaseResponse.headers.set('Cache-Control', 'private, no-store, max-age=0');
   return supabaseResponse;
 }

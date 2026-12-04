@@ -1,8 +1,6 @@
 import { SiteHeader } from '@/components/layout/site-header';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { WifiOff } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import Link from 'next/link';
 import { RefreshButton } from './refresh-button';
 
 export const metadata = {
@@ -23,15 +21,10 @@ export default function OfflinePage() {
             You&apos;re Offline
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            We can&apos;t reach the internet right now. You can still browse content
-            you&apos;ve previously visited. Some features like placing orders or
-            making payments require a connection.
+            Reconnect to see the latest updates and continue where you left off.
           </p>
           <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
             <RefreshButton />
-            <Button asChild variant="outline">
-              <Link href="/marketplace">Browse cached content</Link>
-            </Button>
           </div>
         </div>
       </main>

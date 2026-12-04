@@ -17,3 +17,8 @@ supabase/.temp
 .smoke-next.*
 npm-debug.log*
 *.pem
+*.key
+*.p12
+*.pfx
+# Local signing material is not part of the web application.
+public/official-letterhead/assets/unieco-managing-director-signature.png
