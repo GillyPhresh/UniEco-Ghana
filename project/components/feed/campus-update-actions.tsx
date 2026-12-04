@@ -5,6 +5,7 @@ import { Download, Link2, Loader2, Share2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth/auth-context';
 import { FlyerPhotoPermission } from './flyer-photo-permission';
+import { EditorFlyerUpload } from './editor-flyer-upload';
 import { briefHref } from '@/lib/ai/news-desk';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -126,7 +127,7 @@ export function CampusUpdateActions({ id, title, publisher=false, preload = fals
       }}>
         <DialogHeader className="pr-10">
           <DialogTitle>Share flyer</DialogTitle>
-          <DialogDescription>{file ? 'Share or download the UniEco Ghana flyer with the original story photo.' : status === 'missing' ? 'No cleared story photo is available for this flyer. You can still share the UniEco article.' : 'Only the original story photo will be used.'}</DialogDescription>
+          <DialogDescription>{file ? 'The photo and update are together in one JPEG. Share it or download it below.' : status === 'missing' ? editor ? 'To make this flyer, confirm permission for the source photo or choose your own photo of this story below.' : 'No cleared story photo is available for this flyer. You can still share the UniEco article.' : 'Checking the story photo…'}</DialogDescription>
         </DialogHeader>
         {preview && <figure className="flex justify-center overflow-hidden rounded-lg bg-muted p-1.5">
           {/* The preview is the exact local File being shared, not a second remote image. */}
@@ -144,7 +145,8 @@ export function CampusUpdateActions({ id, title, publisher=false, preload = fals
           <Button type="button" variant="ghost" className="h-11" onClick={() => void copyLink()}><Link2 className="mr-2 h-4 w-4" />Copy story link</Button>
         </div>
         {manualUrl && <label className="grid min-w-0 gap-1 text-xs">Copy this story link<input readOnly className="w-full min-w-0 rounded border bg-background p-2" value={manualUrl} onFocus={(event) => event.currentTarget.select()} /></label>}
-        {editor&&<FlyerPhotoPermission key={id} id={id} onSaved={()=>{requestRef.current?.abort();requestRef.current=null;setPrepared(null);setRevision(v=>v+1);}}/>}
+        {editor&&<><FlyerPhotoPermission key={id} id={id} onSaved={()=>{requestRef.current?.abort();requestRef.current=null;setPrepared(null);setRevision(v=>v+1);}}/>
+          <EditorFlyerUpload key={'upload:'+id} id={id} onReady={newFile=>{requestRef.current?.abort();requestRef.current=null;setPrepared({id,file:newFile});setStatus('idle');}}/></>}
       </DialogContent>
     </Dialog>
   </div>;

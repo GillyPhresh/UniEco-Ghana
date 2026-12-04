@@ -17,7 +17,7 @@ export function FlyerPhotoPermission({id,onSaved}:{id:string;onSaved?:()=>void})
     finally{setBusy(false);}
   }
   return <div className="grid gap-2 rounded-lg border p-3 text-sm">
-    {!asset?<Button type="button" variant="outline" disabled={busy} onClick={()=>void act('inspect')}>Manage flyer photo</Button>:<>
+    {!asset?<Button type="button" variant="outline" disabled={busy} onClick={()=>void act('inspect')}>{busy?'Checking source photo…':'Use the source photo'}</Button>:<>
       <div className="flex gap-3 font-semibold"><a href={asset.url} target="_blank" rel="noopener noreferrer" className="underline">View exact photo ↗</a><a href={asset.source} target="_blank" rel="noopener noreferrer" className="underline">Original report ↗</a></div>
       <label>Photo credit<input maxLength={90} value={credit} onChange={e=>setCredit(e.target.value)} className="block w-full rounded border bg-background p-2" placeholder="Photographer or rights holder"/></label>
       <label>Permission reference<input maxLength={500} value={evidence} onChange={e=>setEvidence(e.target.value)} className="block w-full rounded border bg-background p-2" placeholder="Licence URL or written permission reference"/></label>
