@@ -46,6 +46,7 @@ export const footerLinks = {
     { label: 'Universities', href: '/universities' },
   ],
   Community: [
+    { label: 'About UniEco Ghana', href: '/about' },
     { label: 'For Students', href: '/for-students' },
     { label: 'For Vendors', href: '/for-vendors' },
     { label: 'For Universities', href: '/for-universities' },
