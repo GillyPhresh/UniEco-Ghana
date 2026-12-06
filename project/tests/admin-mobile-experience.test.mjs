@@ -5,6 +5,28 @@ import path from 'node:path';
 
 const projectRoot = path.resolve(import.meta.dirname, '..');
 
+test('registration choice stays separate from access role on both directory views', () => {
+  const users = read('app/admin/users/page.tsx');
+  const labels = read('lib/data/admin-registration-details.ts');
+  for (const label of ['Student buyer', 'Student seller', 'Business user', 'Not recorded']) assert.ok(labels.includes(label));
+  assert.match(users, /Registered as:/);
+  assert.match(users, /<TableHead>Registered as<\/TableHead>/);
+  assert.doesNotMatch(users, /\|\| 'student'/);
+  const query = read('supabase/migrations/20261204230000_0221_admin_registration_details.sql');
+  assert.match(query, /IS DISTINCT FROM 'super_admin'/);
+  assert.match(query, /me.is_active AND me.status='active'/);
+  assert.match(query, /a.id,a.user_id/);
+  assert.match(query, /p.preferences->>'registration_intent'/);
+  assert.doesNotMatch(query, /student_id_document_url|encrypted_password|raw_user_meta_data/);
+});
+
+test('management navigation uses a visible menu label and theme-matched surfaces', () => {
+  const shell = read('components/admin/admin-layout.tsx');
+  assert.match(shell, /<Menu className="h-5 w-5" \/> Menu/);
+  assert.doesNotMatch(shell, /bg-white\/95/);
+  assert.match(shell, /break-words">\{group.label\}/);
+});
+
 function read(relativePath) {
   return fs.readFileSync(path.join(projectRoot, relativePath), 'utf8');
 }

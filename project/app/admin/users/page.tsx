@@ -18,6 +18,8 @@ import type { AdminUserDirectoryItem } from '@/lib/types/admin';
 import { ROLE_LABELS } from '@/lib/auth/permissions';
 import { ROLE_IDS, type UserRole } from '@/lib/types';
 import { Search, Ban, CheckCircle, ChevronLeft, ChevronRight, UserPlus } from 'lucide-react';
+import { RegistrationDetails } from '@/components/admin/registration-details';
+import { getRegistrationDetails, signupTypeLabel, type RegistrationDetails as Detail } from '@/lib/data/admin-registration-details';
 import { toast } from 'sonner';
 import { DecisionReasonPicker, decisionReasonOptions } from '@/components/admin/decision-reason-picker';
 
@@ -42,6 +44,7 @@ function UsersContent() {
   const isSuperAdmin = user?.role === 'super_admin';
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState<AdminUserDirectoryItem[]>([]);
+  const [details, setDetails] = useState<Map<string, Detail> | null>(null);
   const [total, setTotal] = useState(0);
   const [contactDetailsAvailable, setContactDetailsAvailable] = useState(true);
   const [page, setPage] = useState(0);
@@ -61,6 +64,7 @@ function UsersContent() {
     setError(null);
     try {
       const result = await getAdminUsers({ search: search || undefined, role: roleFilter !== 'all' ? Number(roleFilter) : undefined, status: statusFilter, limit: pageSize, offset: page * pageSize });
+      setDetails(isSuperAdmin ? await getRegistrationDetails(result.users.map(row => row.id)) : null);
       setUsers(result.users);
       setTotal(result.total);
       setContactDetailsAvailable(result.contactDetailsAvailable);
@@ -69,7 +73,7 @@ function UsersContent() {
       setContactDetailsAvailable(false);
       setError(loadError instanceof Error ? loadError.message : 'Unable to load user directory. Please try again.');
     } finally { setLoading(false); }
-  }, [page, roleFilter, search, statusFilter]);
+  }, [page, roleFilter, search, statusFilter, isSuperAdmin]);
 
   useEffect(() => { void loadUsers(); }, [loadUsers]);
 
@@ -129,8 +133,9 @@ function UsersContent() {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input className="pl-9" placeholder="Search by name or email..." value={searchInput} inputMode="search" enterKeyHint="search" aria-label="Search users by name or email" onChange={e => setSearchInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSearch()} />
         </div>
+        <Button variant="outline" className="min-h-11" onClick={handleSearch}>Search</Button>
         <Select value={roleFilter} onValueChange={v => { setRoleFilter(v); setPage(0); }}>
-          <SelectTrigger className="w-40"><SelectValue placeholder="All roles" /></SelectTrigger>
+          <SelectTrigger aria-label="Filter by access role" className="min-h-11 w-40"><SelectValue placeholder="All roles" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All roles</SelectItem>
             {Object.entries(ROLE_LABELS).map(([key, label]) => (
@@ -139,7 +144,7 @@ function UsersContent() {
           </SelectContent>
         </Select>
         <Select value={statusFilter} onValueChange={v => { setStatusFilter(v); setPage(0); }}>
-          <SelectTrigger className="w-36"><SelectValue placeholder="All status" /></SelectTrigger>
+          <SelectTrigger aria-label="Filter by account status" className="min-h-11 w-36"><SelectValue placeholder="All status" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All status</SelectItem>
             <SelectItem value="active">Active</SelectItem>
@@ -162,17 +167,18 @@ function UsersContent() {
             <>
             <div className="space-y-3 p-3 lg:hidden" aria-label="Mobile user directory">
               {users.map(u => {
-                const roleName = (u.role as { name?: string })?.name || 'student';
+                const roleName = (u.role as { name?: string })?.name || 'Unassigned';
                 return (
                   <article key={u.id} className="rounded-xl border border-border bg-background p-4 shadow-sm">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <h2 className="break-words font-semibold text-foreground">{u.full_name || 'Name unavailable'}</h2>
                         <a className="mt-1 block break-all text-sm text-muted-foreground underline-offset-2 hover:underline" href={`mailto:${u.email}`}>{u.email}</a>
-                        {isSuperAdmin && u.phone && <a className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-emerald-800 underline-offset-2 hover:underline" href={`tel:${encodeURIComponent(u.phone)}`}>Call {u.phone}</a>}
+                        {isSuperAdmin && u.phone && <a className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-2 hover:underline" href={`tel:${encodeURIComponent(u.phone)}`}>Call {u.phone}</a>}
                       </div>
                       <Badge variant="outline" className="shrink-0 capitalize">{roleName.replaceAll('_', ' ')}</Badge>
                     </div>
+                    {isSuperAdmin && <p className="mt-2 text-sm"><span className="text-muted-foreground">Registered as: </span>{details ? signupTypeLabel(details.get(u.id)?.signup_type ?? null) : 'Details unavailable'}</p>}
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <Badge className={accountStatusClass(u.status)}>
                         {formatAccountStatus(u.status)}
@@ -197,7 +203,8 @@ function UsersContent() {
                   <TableHead>Name</TableHead>
                   <TableHead>Email</TableHead>
                   {isSuperAdmin && <TableHead>Phone</TableHead>}
-                  <TableHead>Role</TableHead>
+                  {isSuperAdmin && <TableHead>Registered as</TableHead>}
+                  <TableHead>Access role</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>University</TableHead>
                   <TableHead>Joined</TableHead>
@@ -210,7 +217,8 @@ function UsersContent() {
                     <TableCell className="font-medium">{u.full_name || '—'}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{u.email}</TableCell>
                     {isSuperAdmin && <TableCell className="text-sm text-muted-foreground">{u.phone ? <a className="underline-offset-2 hover:underline" href={`tel:${encodeURIComponent(u.phone)}`}>{u.phone}</a> : '—'}</TableCell>}
-                    <TableCell><Badge variant="outline">{(u.role as { name?: string })?.name || 'student'}</Badge></TableCell>
+                    {isSuperAdmin && <TableCell>{details ? signupTypeLabel(details.get(u.id)?.signup_type ?? null) : 'Details unavailable'}</TableCell>}
+                    <TableCell><Badge variant="outline">{(u.role as { name?: string })?.name || 'Unassigned'}</Badge></TableCell>
                     <TableCell>
                       <Badge className={accountStatusClass(u.status)}>
                         {formatAccountStatus(u.status)}
@@ -234,8 +242,8 @@ function UsersContent() {
         <div className="flex items-center justify-between">
           <p className="text-xs text-muted-foreground">Page {page + 1} of {Math.ceil(total / pageSize)}</p>
           <div className="flex gap-1">
-            <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(p => p - 1)}><ChevronLeft className="h-4 w-4" /></Button>
-            <Button variant="outline" size="sm" disabled={(page + 1) * pageSize >= total} onClick={() => setPage(p => p + 1)}><ChevronRight className="h-4 w-4" /></Button>
+            <Button variant="outline" size="sm" aria-label="Previous page" disabled={page === 0} onClick={() => setPage(p => p - 1)}><ChevronLeft className="h-4 w-4" /></Button>
+            <Button variant="outline" size="sm" aria-label="Next page" disabled={(page + 1) * pageSize >= total} onClick={() => setPage(p => p + 1)}><ChevronRight className="h-4 w-4" /></Button>
           </div>
         </div>
       )}
@@ -243,20 +251,21 @@ function UsersContent() {
       {/* User detail dialog */}
       <Dialog open={!!selectedUser} onOpenChange={open => { if (!open) setSelectedUser(null); }}>
         <DialogContent className="sm:max-w-md">
-          <DialogHeader><DialogTitle>Manage User</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Registration &amp; account details</DialogTitle></DialogHeader>
           {selectedUser && (
             <div className="space-y-4 py-2">
               <div>
                 <p className="text-sm font-semibold text-foreground">{selectedUser.full_name || 'No name'}</p>
                 <p className="text-xs text-muted-foreground">{selectedUser.email}</p>
-                {isSuperAdmin && <p className="mt-1 text-sm">{selectedUser.phone ? <a className="inline-flex min-h-11 items-center font-medium text-emerald-800 underline-offset-2 hover:underline" href={`tel:${encodeURIComponent(selectedUser.phone)}`}>Call {selectedUser.phone}</a> : <span className="text-muted-foreground">No phone number on file</span>}</p>}
+                {isSuperAdmin && <p className="mt-1 text-sm">{selectedUser.phone ? <a className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-2 hover:underline" href={`tel:${encodeURIComponent(selectedUser.phone)}`}>Call {selectedUser.phone}</a> : <span className="text-muted-foreground">No phone number on file</span>}</p>}
                 <div className="mt-2 flex gap-2">
-                  <Badge variant="outline">{(selectedUser.role as { name?: string })?.name || 'student'}</Badge>
+                  <Badge variant="outline">{(selectedUser.role as { name?: string })?.name || 'Unassigned'}</Badge>
                   <Badge className={accountStatusClass(selectedUser.status)}>{formatAccountStatus(selectedUser.status)}</Badge>
                 </div>
               </div>
 
               <div className="space-y-1.5">
+                {isSuperAdmin && (details?.get(selectedUser.id) ? <RegistrationDetails value={details.get(selectedUser.id)!} /> : <p className="text-sm text-muted-foreground">Additional registration details are currently unavailable.</p>)}
                 <DecisionReasonPicker id="user-action-reason-preset" value={reason} onChange={setReason} options={decisionReasonOptions.userAction} disabled={actionLoading} />
                 <label htmlFor="user-action-reason" className="text-xs font-semibold text-muted-foreground">Reason for this privileged action</label>
                 <Input id="user-action-reason" value={reason} onChange={event => setReason(event.target.value)} placeholder="At least 10 characters" maxLength={500} />
@@ -271,7 +280,7 @@ function UsersContent() {
                       key={key}
                       size="sm"
                       variant={selectedUser.role_id === ROLE_IDS[key as keyof typeof ROLE_IDS] ? 'default' : 'outline'}
-                      className="h-7 text-xs"
+                      className="min-h-11 text-sm"
                       disabled={actionLoading}
                       onClick={() => requestUserAction({ kind: 'role', roleId: ROLE_IDS[key as keyof typeof ROLE_IDS], roleLabel: label })}
                     >

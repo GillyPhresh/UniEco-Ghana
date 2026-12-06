@@ -1,12 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { AdminLayout, AdminRouteGuard } from '@/components/admin/admin-layout';
 import { useAuth } from '@/lib/auth/auth-context';
 import { supabase } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { followupPhoneDigits } from '@/lib/registration/phone';
+import { getRegistrationDetails, signupTypeLabel, type RegistrationDetails as Detail } from '@/lib/data/admin-registration-details';
+import { RegistrationDetails } from '@/components/admin/registration-details';
 import { FollowupActions } from '@/components/admin/registration-followup-actions';
 
 type Contact = {
@@ -16,7 +19,7 @@ type Contact = {
 };
 type Cursor = Pick<Contact, 'created_at' | 'id'> | null;
 const pageSize = 25;
-const labels: Record<string,string> = { buyer: 'Buyer setup', student: 'Student seller setup', external_vendor: 'Business setup',
+const labels: Record<string,string> = { buyer: 'Student buyer setup', student: 'Student seller setup', external_vendor: 'Business setup',
   undecided: 'Account setup', student_completed: 'Student registered', vendor_completed: 'Business registered' };
 
 function emailLink(value: string | null) {
@@ -39,6 +42,7 @@ function ContactList({ view }: { view: 'pending' | 'completed' }) {
   const cursor = pages[pages.length - 1];
   const [revision, setRevision] = useState(0);
   const [rows, setRows] = useState<Contact[]>([]);
+  const [details, setDetails] = useState<Map<string, Detail> | null>(null);
   const [hasNext, setHasNext] = useState(false);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
@@ -53,6 +57,9 @@ function ContactList({ view }: { view: 'pending' | 'completed' }) {
         if (error) throw error;
         if (!current) return;
         const records = (data ?? []) as Contact[];
+        const result = await getRegistrationDetails(records.slice(0,pageSize).map(row => row.id), view === 'completed');
+        if (!current) return;
+        setDetails(result);
         setRows(records.slice(0,pageSize)); setHasNext(records.length > pageSize); setStatus('ready');
       } catch { if (current) setStatus('error'); }
     }
@@ -68,7 +75,7 @@ function ContactList({ view }: { view: 'pending' | 'completed' }) {
     {status==='loading' ? <p role="status">Loading contacts…</p> : status==='error' ? <p role="alert">Contacts could not be loaded. Refresh to retry.</p>
       : rows.length===0 ? <p>{view==='pending' ? 'No unfinished registrations on this page.' : 'No completed registration alerts on this page.'}</p>
       : rows.map(row => <Card key={row.id}><CardContent className="space-y-3 p-4">
-        <div><p className="text-xs text-muted-foreground">{labels[row.kind] || 'Registration'} · {new Date(row.created_at).toLocaleDateString('en-GH', {dateStyle:'medium'})}</p>
+        <div><p className="text-xs text-muted-foreground">{details?.get(row.id)?.signup_type ? signupTypeLabel(details.get(row.id)!.signup_type) : labels[row.kind] || 'Registration'} · {new Date(row.created_at).toLocaleDateString('en-GH', {dateStyle:'medium'})}</p>
           <h2 className="break-words text-lg font-semibold">{row.full_name || 'Name not on file'}</h2>
           <p className="break-words text-sm">{[row.business_name,row.university_name].filter(Boolean).join(' · ')}</p></div>
         <dl className="grid gap-3 sm:grid-cols-2">
@@ -79,6 +86,10 @@ function ContactList({ view }: { view: 'pending' | 'completed' }) {
             <ContactLine label="Business email" value={row.business_email}/>
           </>}
         </dl>
+        {details?.get(row.id) ? <details className="rounded-xl border border-border">
+          <summary className="min-h-11 cursor-pointer px-3 py-3 text-sm font-semibold">Registration details</summary>
+          <RegistrationDetails value={details.get(row.id)!} />
+        </details> : <p className="text-xs text-muted-foreground">Additional registration details unavailable.</p>}
         {view === 'pending' && <FollowupActions name={row.full_name} accountPhone={row.phone} businessPhone={row.business_phone}
           email={emailLink(row.email) ?? emailLink(row.business_email)} />}
       </CardContent></Card>)}
@@ -98,8 +109,9 @@ function Followups() {
   return <main className="mx-auto w-full max-w-4xl space-y-4 p-4 sm:p-6">
     <header><p className="text-xs font-semibold text-primary">Super Admin · Private</p>
       <h1 className="text-2xl font-bold">Registration follow-ups</h1>
-      <p className="mt-1 text-sm text-muted-foreground">Unfinished accounts appear 30 minutes after signup. Use submitted contacts for registration support only.</p></header>
-    <div className="flex gap-2">{(['pending','completed'] as const).map(key=><Button key={key} aria-pressed={view===key} variant={view===key?'default':'outline'} onClick={()=>setView(key)}>
+      <p className="mt-1 text-sm text-muted-foreground">Unfinished accounts appear 30 minutes after signup. Use submitted contacts for registration support only.</p>
+      <Link href="/admin/users" className="inline-flex min-h-11 items-center font-semibold text-primary underline">View all registered users</Link></header>
+    <div className="grid grid-cols-2 gap-2 sm:flex">{(['pending','completed'] as const).map(key=><Button key={key} className="min-h-11" aria-pressed={view===key} variant={view===key?'default':'outline'} onClick={()=>setView(key)}>
       {key==='pending'?'Needs follow-up':'Completed alerts'}</Button>)}</div>
     <ContactList key={user.id+view} view={view}/>
   </main>;
