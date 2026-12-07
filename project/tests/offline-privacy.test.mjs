@@ -17,7 +17,7 @@ function worker({ fetch, caches }) {
   }, request(path, options = {}) {
     let work;
     listeners.fetch({ request: { url: new URL(path, location).href, method: 'GET', headers: new Headers(), ...options },
-      respondWith(p) { work = p; } });
+      waitUntil() {}, respondWith(p) { work = p; } });
     return work;
   } };
 }
@@ -36,6 +36,15 @@ test('navigation and private media never use shared offline storage', async () =
   for (const path of ['/api/media', '/messages', '/_next/image?url=photo', '/admin']) {
     assert.equal(app.request(path, { destination: 'image' }), undefined);
   }
+});
+
+test('a slow device-cache write does not delay a fresh JavaScript chunk', async () => {
+  let finishWrite;
+  const app = worker({ fetch: async () => new Response('chunk', { headers: { 'Cache-Control': 'public, immutable' } }),
+    caches: { open: async () => ({ match: async () => undefined, put: () => new Promise(resolve => { finishWrite = resolve; }) }) } });
+  const result = await app.request('/_next/static/chunks/home.js');
+  assert.equal(await result.text(), 'chunk');
+  finishWrite();
 });
 
 test('worker stores only successful public immutable assets; cleanup leaves unrelated caches alone', async () => {

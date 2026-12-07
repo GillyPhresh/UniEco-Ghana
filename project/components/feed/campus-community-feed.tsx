@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { PullToRefresh } from '@/components/pwa/pull-to-refresh';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { Upload } from 'tus-js-client';
 import { supabase } from '@/lib/supabase/client';
 import { getSupabaseConfig } from '@/lib/supabase/config';
 import { useAuth } from '@/lib/auth/auth-context';
@@ -76,7 +75,9 @@ async function uploadCommunityMediaResumably(
   onProgress: (percentage: number) => void,
   allowSignedUploadFallback = false,
 ) {
-  const { data: sessionResult, error: sessionError } = await supabase.auth.getSession();
+  const [{ Upload }, { data: sessionResult, error: sessionError }] = await Promise.all([
+    import('tus-js-client'), supabase.auth.getSession(),
+  ]);
   const session = sessionResult.session;
   if (sessionError || !session?.access_token) throw new Error('Your sign-in expired. Sign in again and retry the post.');
 
@@ -283,7 +284,7 @@ export function CampusCommunityFeed() {
   const universityId = user?.profile?.university_id;
   const hasUniversity = Boolean(universityId);
   const scope = resolveFeedScope(selectedScope, hasUniversity, canFollow, Boolean(linkedPostId));
-  const feedCacheKey = `unieco:community-feed:v2:${user?.id ?? 'guest'}:${scope}:${universityId ?? 'none'}`;
+  const feedCacheKey = `unieco:community-feed:v2:${user?.id ?? 'guest'}:${scope}:${scope === 'university' ? universityId : 'none'}`;
   const viewKey = `${feedCacheKey}:${linkedPostId ?? ''}`;
   const mountedKey = useRef(viewKey);
   mountedKey.current = viewKey;

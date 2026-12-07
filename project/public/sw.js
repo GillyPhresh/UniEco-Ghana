@@ -199,7 +199,8 @@ self.addEventListener('fetch', (event) => {
     const control = response.headers.get('cache-control') || '';
     if (cache && response.status === 200 && !response.redirected && /\bpublic\b/i.test(control) &&
         /\bimmutable\b/i.test(control) && !/\b(private|no-store|no-cache)\b/i.test(control)) {
-      try { await cache.put(request, response.clone()); } catch { /* e.g. device storage full */ }
+      // Stream the response to the page immediately; keep the worker alive for the copy.
+      event.waitUntil(cache.put(request, response.clone()).catch(() => { /* e.g. device storage full */ }));
     }
     return response;
   })());
