@@ -31,13 +31,13 @@ function measure() {
   const { active, preload } = document.hidden ? { active: null, preload: null } : chooseFeedPlayback(bounds, viewport, manuallySelected);
   if (manuallySelected && active !== manuallySelected) manuallySelected = null;
   const near = new Set(bounds.filter((item) => item.bottom > viewport.top && item.top < viewport.bottom + 400).map((item) => item.id));
-  for (const node of leaving) {
+  leaving.forEach((node) => {
     const entry = entries.get(node);
     if (entry && !nearby.has(node) && (entry.visibility.active || entry.visibility.near || entry.visibility.preload)) {
       entry.visibility = offscreen;
       entry.update(offscreen);
     }
-  }
+  });
   leaving.clear();
   nearby.forEach((node) => {
     const entry = entries.get(node);
