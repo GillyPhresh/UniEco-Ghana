@@ -158,7 +158,8 @@ export default function SignUpPage() {
             >
               <AccountChoices onChoose={chooseAccountType} sellerInvite={sellerInvite} />
               <section className="space-y-2 rounded-xl border p-4">
-                <h2 className="font-semibold">University administrator opportunity</h2>
+                <h2 className="font-semibold">University administrator volunteer opportunity</h2>
+                <p className="text-sm font-medium">Free to apply and volunteer. No registration payment or seller upgrade is required.</p>
                 <p className="text-sm text-muted-foreground">Current student or graduate? Help your campus through content, marketing or outreach. Create a free account, then apply for an open position at your university.</p>
                 <Link className="inline-flex min-h-11 items-center font-semibold text-primary underline" href="/signup?intent=buyer&next=%2Funiversity-admin%2Fapply" onClick={() => { setAccountType('buyer'); setRequestedNext('/university-admin/apply'); }}>Register to apply</Link>
                 <Link className="block py-2 text-sm underline" href="/university-admin/apply">Already registered? View openings</Link>

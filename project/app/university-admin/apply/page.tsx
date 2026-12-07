@@ -157,7 +157,7 @@ function ApplyContent() {
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">UniEco Ghana opportunity</p>
           <h1 className="mt-2 font-display text-2xl font-bold tracking-tight sm:text-3xl">University Administrator application</h1>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">Apply to help students and vendors join UniEco Ghana in your university community. Your application is reviewed by the Super Admin; access is never granted automatically.</p>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">Applying and volunteering are free. You do not need to buy a seller or business account. The Super Admin reviews applications before granting access.</p>
         </div>
         {loading && <Card><CardContent className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin text-primary" /></CardContent></Card>}
         {!loading && openings.length > 0 && <Card><CardHeader><CardTitle className="text-base">Choose your university</CardTitle><p className="text-sm text-muted-foreground">Applications are open at the campuses below. Only apply to your own university.</p></CardHeader><CardContent><select aria-label="Choose your university" className="min-h-12 w-full rounded-lg border bg-white px-3 text-sm" value={selectedUniversityId} onChange={(event) => void chooseUniversity(event.target.value)}><option value="">Select a campus</option>{openings.map((item) => <option key={item.opening_id} value={item.university_id}>{item.university_name || item.title}</option>)}</select></CardContent></Card>}

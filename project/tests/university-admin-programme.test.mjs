@@ -76,6 +76,14 @@ test('super-admin opening changes require an explicit status selection', async (
   assert.match(page, /p_closes_at: closesAt\?\.toISOString\(\) \?\? null/);
 });
 
+test('volunteer reminders are private, preference-aware and deduplicated across appointments', async () => {
+  const sql = await read('supabase/migrations/20261207220000_0223_volunteer_referral_updates.sql');
+  for (const guard of ["a.status='active'", "f.status='qualified'", 'GROUP BY a.user_id', 'r.can_nudge AND r.recent=0',
+    "extract(isodow FROM cutoff AT TIME ZONE 'Africa/Accra')=1", 'ON CONFLICT DO NOTHING', 'IF NOT FOUND THEN CONTINUE',
+    "'announcements','push'", "'announcements','in_app'", 'FROM PUBLIC,anon,authenticated,service_role']) assert.ok(sql.includes(guard));
+  assert.doesNotMatch(sql,/UPDATE public.payments|token_digest|student_id_number/);
+});
+
 test('mobile administrator screens keep touch targets and safe disclosure', async () => {
   const [apply, review, workspace] = await Promise.all([
     read('app/university-admin/apply/page.tsx'),
