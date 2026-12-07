@@ -69,6 +69,9 @@ test('super-admin opening changes require an explicit status selection', async (
   assert.match(page, /disabled=\{[^}]*!openingStatus/);
   assert.match(page, /value="draft">Draft/);
   assert.match(page, /openingClosesOn/);
+  assert.match(page, /value="nationwide">All Ghanaian tertiary institutions/);
+  assert.match(page, /u\.is_enabled && u\.country\?\.trim\(\)\.toLowerCase\(\) === 'ghana'/);
+  assert.match(page, /saved !== campuses.length/);
   assert.match(page, /closes at 11:59 pm Ghana time/i);
   assert.match(page, /p_closes_at: closesAt\?\.toISOString\(\) \?\? null/);
 });
