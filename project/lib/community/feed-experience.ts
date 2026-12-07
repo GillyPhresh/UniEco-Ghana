@@ -58,7 +58,7 @@ export function chooseFeedPlayback<T>(
   for (const item of ranked) item.ratio = item.visible / Math.max(1, Math.min(height, item.bottom - item.top));
   const playable = ranked.filter((item) => item.playable && item.bottom > item.top);
   const current = playable.find((item) => item.id === manual && item.ratio >= 0.2)
-    ?? playable.filter((item) => item.ratio >= 0.52).sort((a, b) => a.distance - b.distance || b.ratio - a.ratio)[0];
+    ?? playable.filter((item) => item.visible >= 80 || item.ratio >= 0.35).sort((a, b) => a.distance - b.distance || b.ratio - a.ratio)[0];
   const preload = playable.filter((item) => item.id !== current?.id && item.bottom > viewport.top
     && item.top < viewport.bottom + Math.min(460, height * 0.7)).sort((a, b) => a.distance - b.distance)[0];
   return { active: current?.id ?? null, preload: preload?.id ?? null };

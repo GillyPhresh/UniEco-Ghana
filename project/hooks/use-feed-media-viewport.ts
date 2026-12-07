@@ -8,6 +8,7 @@ const offscreen = { near: false, active: false, preload: false } as const;
 type Entry = { playable: boolean; visibility: Visibility; update: (value: Visibility) => void };
 const entries = new Map<HTMLElement, Entry>();
 const nearby = new Set<HTMLElement>();
+const leaving = new Set<HTMLElement>();
 let intersect: IntersectionObserver | null = null;
 let requestedFrame = 0;
 let manuallySelected: HTMLElement | null = null;
@@ -30,7 +31,17 @@ function measure() {
   const { active, preload } = document.hidden ? { active: null, preload: null } : chooseFeedPlayback(bounds, viewport, manuallySelected);
   if (manuallySelected && active !== manuallySelected) manuallySelected = null;
   const near = new Set(bounds.filter((item) => item.bottom > viewport.top && item.top < viewport.bottom + 400).map((item) => item.id));
-  entries.forEach((entry, node) => {
+  for (const node of leaving) {
+    const entry = entries.get(node);
+    if (entry && !nearby.has(node) && (entry.visibility.active || entry.visibility.near || entry.visibility.preload)) {
+      entry.visibility = offscreen;
+      entry.update(offscreen);
+    }
+  }
+  leaving.clear();
+  nearby.forEach((node) => {
+    const entry = entries.get(node);
+    if (!entry) return;
     const next = { near: near.has(node), active: active === node, preload: preload === node };
     if (next.near !== entry.visibility.near || next.active !== entry.visibility.active || next.preload !== entry.visibility.preload) {
       entry.visibility = next;
@@ -59,7 +70,7 @@ function connect() {
         const node = target as HTMLElement;
         if (!entries.has(node)) continue;
         if (isIntersecting) nearby.add(node);
-        else nearby.delete(node);
+        else if (nearby.delete(node)) leaving.add(node);
       }
       scheduleMeasure();
     }, { rootMargin: '480px 0px' });
@@ -80,6 +91,7 @@ function register(node: HTMLElement, entry: Entry) {
     intersect?.unobserve(node);
     entries.delete(node);
     nearby.delete(node);
+    leaving.delete(node);
     if (manuallySelected === node) manuallySelected = null;
     if (entries.size) scheduleMeasure();
     else {

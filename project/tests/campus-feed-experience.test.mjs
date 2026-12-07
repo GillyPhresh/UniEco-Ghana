@@ -42,6 +42,8 @@ test('visible playback selects one video and preloads no more than one nearby cl
   ], viewport, null), { active: 'center', preload: 'next' });
   assert.deepEqual(chooseFeedPlayback([item('past', 0, 60), item('too-far-away', 950, 1350)], viewport, null), { active: null, preload: null });
   assert.deepEqual(chooseFeedPlayback([item('portrait', -120, 700)], viewport, null), { active: 'portrait', preload: null });
+  assert.deepEqual(chooseFeedPlayback([item('entering', 475, 1100)], viewport, null), { active: 'entering', preload: null });
+  assert.deepEqual(chooseFeedPlayback([item('sliver', 555, 1000)], viewport, null), { active: null, preload: 'sliver' });
 });
 
 test('explicit play takes priority until that video is scrolled out of view', () => {
