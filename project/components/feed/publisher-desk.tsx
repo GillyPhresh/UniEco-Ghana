@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { briefHref, deskBrief } from '@/lib/ai/news-desk';
 import { CampusUpdateActions } from './campus-update-actions';
 import { directories, openOpportunities } from '@/lib/ai/opportunity-board';
+import { programmePhoto } from '@/lib/ai/programme-photos';
 
 const date = new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Accra',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false});
 function Preview({url,thumbnail,publisher}:{url:string;thumbnail?:string;publisher:string}){
@@ -40,7 +41,7 @@ export function PublisherDesk({wire,asOf,category,search}:{wire:WireItem[];asOf:
     {(category==='all'||category==='opportunities') && (notices.length+links.length+opportunityReports.length>0) && <section aria-labelledby="opportunity-board" className="my-5 rounded-lg border border-border bg-muted/30 p-4 sm:p-5">
       <p className="newsroom-kicker">Ghana &amp; abroad</p><h2 id="opportunity-board" className="newsroom-headline mt-1 text-2xl">Scholarships &amp; opportunities</h2>
       <div className="mt-3 grid gap-4 md:grid-cols-3">{notices.map(n=><article key={n.url} className="border-t border-border pt-2">
-        <Preview url={n.url} publisher={n.issuer} />
+        <Preview url={n.url} thumbnail={programmePhoto(n.url)?.path} publisher={n.issuer} />
         <p className="text-xs font-bold text-primary">{n.scope} · {n.issuer}</p>
         <Link className="block py-2 font-bold hover:underline" href={briefHref(n.url)} prefetch={false}>{n.title}</Link>
         <p className="text-sm text-muted-foreground">{n.detail}</p><p className="mt-2 text-xs font-bold">Deadline: {n.deadline}</p>

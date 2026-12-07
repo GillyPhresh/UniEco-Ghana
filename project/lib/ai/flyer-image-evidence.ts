@@ -104,7 +104,7 @@ export function findFlyerPhotoEvidence(raw: string, article: URL, title: string,
     const blockedReuse = /(?:no reproduction|reproduction (?:is )?prohibited|do not (?:reproduce|republish))\b/i.test(content.text());
     if ((articleNode || normalize(headline) === normalize(title)) && readable && !blockedReuse) {
       const safeImage = (value: unknown) => {
-        const url = sourceLink(value, article.href, [publisherHost(article.hostname)]);
+        const url = sourceLink(value, article.href, photoHosts(article));
         const safeQuery = url && Array.from(url.searchParams).every(([name, value]) => /^(itok|v|ver|w|h|width|height|q|quality)$/i.test(name) && /^[a-z0-9_.-]{1,128}$/i.test(value));
         return url && imageSuffix.test(url.pathname) && safeQuery
           && !/(?:logo|crest|favicon|placeholder|default[-_]?(?:image|share)|tracking|pixel|avatar)/i.test(url.pathname) ? url.href : undefined;
@@ -113,7 +113,8 @@ export function findFlyerPhotoEvidence(raw: string, article: URL, title: string,
       const bodyImages = content.find('img').slice(0, 32).toArray().flatMap(node => {
         const el = $(node);
         if(el.closest('aside, nav, footer, .related, .related-posts, .recommended, .sidebar, [class*="related-post"]').length) return [];
-        return [el.attr('data-src'), el.attr('data-lazy-src'), el.attr('data-original'), el.attr('src')]
+        const variants=(el.attr('data-srcset') || el.attr('srcset') || '').split(',').slice(0,16).map(entry=>entry.trim().split(/\s+/)[0]);
+        return [el.attr('data-src'), el.attr('data-lazy-src'), el.attr('data-original'), el.attr('src'), ...variants]
           .map(safeImage).filter((url): url is string => Boolean(url));
       });
       const structuredImages = articleNode ? list(articleNode.image).flatMap(ref => {

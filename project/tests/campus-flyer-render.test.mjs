@@ -53,6 +53,19 @@ test('draft flyer does not produce a cacheable or indexable public asset', async
   await checkPng(response);
 });
 
+test('scholarship previews and shared JPEGs contain the official programme archive photo',async()=>{
+  const {renderUpdatePhoto}=use('lib/ai/flyer.tsx');
+  for(const canonical_url of ['https://cscuk.fcdo.gov.uk/scholarships/commonwealth-shared-scholarships-applications/','https://erasmus-plus.ec.europa.eu/opportunities/individuals/students/erasmus-mundus-joint-masters']){
+    const notice={...item,source_id:'issuer-notice',canonical_url};
+    for(const response of [await renderUpdatePhoto(notice),await renderUpdateFlyer(notice,{format:'jpeg'})]){
+      assert.equal(response.headers.get('x-unieco-photo-type'),'story');
+      const bytes=Buffer.from(await response.arrayBuffer());
+      const stats=await sharp(bytes).extract({left:250,top:180,width:550,height:250}).stats();
+      assert.ok(stats.channels.slice(0,3).every(channel=>channel.stdev>15));
+    }
+  }
+});
+
 test('JPEG sharing exports a real, compact portrait-format file', async () => {
   const response = await renderUpdateFlyer({ ...item, title: 'Academic City Robotics Club wins Engineers League at 2026 Ghana Robotics Competition' }, { format: 'jpeg', download: true });
   assert.equal(response.headers.get('content-type'), 'image/jpeg');

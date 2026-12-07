@@ -8,6 +8,7 @@ import { articleIdentity, officialPublisherUrl, publisherHost } from './public-s
 import { bundledArticlePhoto } from './flyer-campus-art';
 import { storyAsset } from './story-photo';
 import { deskBrief } from './news-desk';
+import { programmePhoto } from './programme-photos';
 
 export type FlyerPhoto = { src: string; description: string; credit: string; attributionRequired?: boolean };
 export type FlyerVisual = { background: FlyerPhoto; portraits: Array<FlyerPhoto & { name: string }> };
@@ -26,6 +27,11 @@ async function storedPhoto(article: URL, story: Story): Promise<PublisherVisual>
     const cleared=storyAsset(story);
     if(!cleared)return noPhotos;
     const asset=new URL(cleared.url), hosts=[publisherHost(asset.hostname)], signal=publisherDeadline(12_000);
+    // The BBC RSS rendition is commonly 240px. Request the same asset ID
+    // at print size, unless an editor cleared only the exact original URL.
+    if(!story.clearedCredit && asset.hostname==='ichef.bbci.co.uk' && !asset.search){
+      asset.pathname=asset.pathname.replace(/^\/ace\/standard\/(?:240|320|480)\/(?=cpsprodpb\/)/,'/ace/standard/1024/');
+    }
     const policy=await loadPublisherPolicy(asset.href,hosts,signal);
     const page=await fetchPublisher(asset.href,hosts,{signal,maxBytes:4*1024*1024,mimeTypes,
       allowsPath:url=>url.href===asset.href && allowsPublisherPath(policy,url),timeoutMs:7000});
@@ -115,6 +121,11 @@ function publisherVisuals(story: Story): Promise<PublisherVisual> {
 
 export async function resolveFlyerVisual(story: Story, allowPublisher = true): Promise<FlyerVisual | null> {
   if (story.clearedCredit === null) return null;
+  const programme=story.source_id==='issuer-notice' && programmePhoto(story.canonical_url);
+  if(programme){
+    const bytes=await readFile(join(process.cwd(),'public',programme.path));
+    return {background:{src:jpeg(bytes),description:'Publisher photo',credit:programme.credit},portraits:[]};
+  }
   const desk=story.source_id==='unieco-desk' && deskBrief(story.id);
   if(desk && desk.source===story.canonical_url) {
     const bytes=await readFile(join(process.cwd(),'public',desk.image));

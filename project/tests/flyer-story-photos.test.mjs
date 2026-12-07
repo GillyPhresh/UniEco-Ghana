@@ -125,6 +125,19 @@ test('unknown schools never receive a substitute campus photo', async () => {
   assert.equal(result,null);
 });
 
+test('BBC wire thumbnails request the larger rendition of the same image',async()=>{
+ const bytes=await sharp({create:{width:1024,height:576,channels:3,background:'#489'}}).jpeg().toBuffer();
+ const reads=[];
+ const {resolveFlyerVisual}=testModules({
+  './publisher-policy':{loadPublisherPolicy:async()=>({}),allowsPublisherPath:()=>true},
+  './publisher-fetch':{publisherDeadline:()=>new AbortController().signal,fetchPublisher:async url=>{reads.push(url);return {bytes,indexable:true,url};}},
+ })('lib/ai/flyer-media.ts');
+ const photo=await resolveFlyerVisual({id:'wire-bbc',source_id:'publisher-wire',title:'International bulletin',excerpt:'',
+  canonical_url:'https://www.bbc.com/news/articles/example',media_type:'image',media_url:'https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/id/live/story.jpg'});
+ assert.equal(photo?.background.description,'Publisher photo');
+ assert.deepEqual(reads,['https://ichef.bbci.co.uk/ace/standard/1024/cpsprodpb/id/live/story.jpg']);
+});
+
 test('general-news and scholarship flyers never substitute still-life photos', async () => {
   const { resolveFlyerVisual } = testModules()('lib/ai/flyer-media.ts');
   for (const source_kind of ['news', 'opportunities']) {
