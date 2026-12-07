@@ -4,7 +4,7 @@ import type { RegistrationIntent } from '@/lib/auth/registration-access';
 const choices = {
   buyer: { name: 'Student buyer', description: 'Find what you need on campus and message sellers. You can switch to selling later.', badge: 'Free', icon: ShoppingBag },
   student: { name: 'Student seller', description: 'List what you sell and share posts with your campus. Eligible sellers can earn referral rewards.', badge: '', icon: GraduationCap },
-  external_vendor: { name: 'Business or professional', description: 'Offer products or services on or off campus. Join as an independent worker, campus vendor, private company or authorised public-sector representative.', badge: '', icon: Store },
+  external_vendor: { name: 'Professional, business or organisation', description: 'List your own work or represent a shop, company, community organisation or public institution. You can join from on or off campus.', badge: '', icon: Store },
 } as const;
 
 export const registrationAccountName = (intent: RegistrationIntent) => choices[intent].name;
@@ -44,7 +44,7 @@ export function AccountChoices({
         {choice('student')}
       </fieldset>
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold">I’m registering a business</legend>
+        <legend className="mb-2 text-sm font-semibold">I’m joining for work or on behalf of an organisation</legend>
         {choice('external_vendor')}
       </fieldset>
     </div>

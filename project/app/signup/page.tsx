@@ -137,7 +137,8 @@ export default function SignUpPage() {
   return (
     <AuthLayout
       title="Join UniEco Ghana"
-      subtitle={institutionInvite ? 'Use the email address on your invitation.' : accountType ? undefined : 'Are you here to shop, sell as a student or grow a business?'}
+      professional={accountType === 'external_vendor' || !accountType}
+      subtitle={institutionInvite ? 'Use the email address on your invitation.' : accountType ? undefined : 'Choose how you’d like to use UniEco.'}
     >
       <div className="space-y-5">
         {authError && (

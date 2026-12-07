@@ -45,10 +45,22 @@ import type { VendorLocationValue } from '@/lib/types/location';
 type FormData = z.infer<typeof vendorRegistrationSchema>;
 
 const VENDOR_STEPS = [
-  { label: 'Business', hint: 'What you offer', icon: Store },
+  { label: 'Profile', hint: 'What you do', icon: Store },
   { label: 'Location', hint: 'Where to find you', icon: MapPin },
-  { label: 'Finish', hint: 'Verify and pay', icon: ShieldCheck },
+  { label: 'Finish', hint: 'Review details', icon: ShieldCheck },
 ] as const;
+
+function offerExample(category: string) {
+  switch (category) {
+    case 'Government institution':
+    case 'Public sector services': return 'e.g. Permit applications or public health programmes';
+    case 'Community organisation': return 'e.g. Youth mentoring or skills training';
+    case 'Independent professional': return 'e.g. Accounting, photography or consulting';
+    case 'Private company': return 'e.g. Software development or logistics';
+    case 'Food & Drinks': return 'e.g. Catering or fresh produce';
+    default: return 'List your main products, services or programmes';
+  }
+}
 
 const DRAFT_PREFIX = 'unieco_vendor_registration_draft';
 
@@ -410,8 +422,9 @@ function VendorOnboarding() {
 
   return (
     <AuthLayout
-      title={isStudent ? 'Set up your student business' : 'Register your business'}
-      subtitle="Add your business details and location."
+      professional={!isStudent}
+      title={isStudent ? 'Set up your student business' : 'Create your professional or organisation profile'}
+      subtitle="Tell people what you do and where to find you."
       backHref="/signin"
       backLabel="Sign out"
       onBackClick={handleSignOut}
@@ -482,7 +495,7 @@ function VendorOnboarding() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="business_category">Business category</Label>
+            <Label htmlFor="business_category">Which category best describes your work?</Label>
             <Select
               value={form.business_category}
               onValueChange={(v) => updateForm('business_category', v)}
@@ -501,10 +514,10 @@ function VendorOnboarding() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="description">Business description</Label>
+            <Label htmlFor="description">About your work</Label>
             <Textarea
               id="description"
-              placeholder="Tell students what your business is about..."
+              placeholder="Describe what you do and who you serve."
               rows={3}
               maxLength={500}
               value={form.description}
@@ -516,10 +529,10 @@ function VendorOnboarding() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="product_service_type">What do you sell or offer?</Label>
+            <Label htmlFor="product_service_type">What products, services or programmes do you offer?</Label>
             <Input
               id="product_service_type"
-              placeholder="e.g. Pastries, printing services, tutorials"
+              placeholder={offerExample(form.business_category)}
               value={form.product_service_type}
               maxLength={120}
               onChange={(e) => updateForm('product_service_type', e.target.value)}
@@ -535,10 +548,10 @@ function VendorOnboarding() {
           {step === 1 && (
             <>
           <div className="space-y-2">
-            <Label htmlFor="location_address">Business address</Label>
+            <Label htmlFor="location_address">Work or organisation address</Label>
             <Input
               id="location_address"
-              placeholder="e.g. Hall 4, Room 12 or Main Market, Stall 5"
+              placeholder="Street and building, office or nearby landmark"
               maxLength={180}
               value={form.location_address}
               onChange={(e) => updateForm('location_address', e.target.value)}

@@ -14,6 +14,7 @@ export function AuthLayout({
   showBackLink = true,
   onBackClick,
   wide = false,
+  professional = false,
 }: {
   children: React.ReactNode;
   title?: string;
@@ -23,6 +24,7 @@ export function AuthLayout({
   showBackLink?: boolean;
   onBackClick?: () => void;
   wide?: boolean;
+  professional?: boolean;
 }) {
   return (
     <div className="workspace-page flex min-h-[100dvh] flex-col lg:flex-row">
@@ -38,10 +40,10 @@ export function AuthLayout({
 
         <div className="relative space-y-6">
           <h2 className="font-display text-3xl font-bold leading-tight">
-            Your campus, in one place.
+            {professional ? 'Connect with people across Ghana.' : 'Your campus, in one place.'}
           </h2>
           <p className="max-w-md text-white/80">
-            Find a print shop before class, sell your textbooks after exams or discover a scholarship for your next step.
+            {professional ? 'Find products, discover services and connect with the people and organisations behind them.' : 'Find a print shop before class, sell your textbooks after exams or discover a scholarship for your next step.'}
           </p>
         </div>
 

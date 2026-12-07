@@ -295,7 +295,7 @@ function VendorProfileContent() {
 
           <div className="space-y-2">
             <Label htmlFor="description">Description</Label>
-            <Textarea id="description" rows={4} maxLength={500} value={form.description as string || ''} onChange={e => update('description', e.target.value)} placeholder="Tell students what your business is about..." />
+            <Textarea id="description" rows={4} maxLength={500} value={form.description as string || ''} onChange={e => update('description', e.target.value)} placeholder="Describe what you do and who you serve." />
             <p className="text-xs text-muted-foreground">{(form.description as string || '').length}/500 characters</p>
           </div>
         </CardContent>

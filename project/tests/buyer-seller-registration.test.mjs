@@ -22,7 +22,7 @@ const purposes = ['student_registration', 'vendor_registration', 'subscription',
 test('student account choices are separate from the business lane', () => {
   const choices = read('components/registration/account-choices.tsx');
   assert.match(choices, /I’m joining as a student[\s\S]*choice\('buyer'\)[\s\S]*choice\('student'\)/);
-  assert.match(choices, /I’m registering a business[\s\S]*choice\('external_vendor'\)/);
+  assert.match(choices, /on behalf of an organisation[\s\S]*choice\('external_vendor'\)/);
   assert.match(read('app/signup/page.tsx'), /<AccountChoices/);
   const buyer = read('app/onboarding/buyer/page.tsx');
   assert.match(buyer, /rpc\('complete_buyer_registration'/);
