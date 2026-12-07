@@ -47,6 +47,7 @@ function ApplyContent() {
   const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [contribution, setContribution] = useState('Student outreach');
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({ phone: '', studentId: '', programme: '', level: '', availability: '', experience: '', coverNote: '', terms: false });
 
@@ -114,7 +115,7 @@ function ApplyContent() {
       p_level: form.level.trim(),
       p_availability: form.availability.trim(),
       p_experience: form.experience.trim(),
-      p_cover_note: form.coverNote.trim(),
+      p_cover_note: `${form.coverNote.trim()}\nPreferred contribution: ${contribution}`,
       p_cv_path: null,
       p_terms_accepted: form.terms,
     });
@@ -169,13 +170,14 @@ function ApplyContent() {
             {error && <div className="flex gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"><AlertCircle className="h-4 w-4 shrink-0" />{error}</div>}
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5"><Label htmlFor="ua-phone">Phone number *</Label><Input id="ua-phone" inputMode="tel" autoComplete="tel" maxLength={20} value={form.phone} onChange={(event) => update('phone', event.target.value)} placeholder="024..." /></div>
-              <div className="space-y-1.5"><Label htmlFor="ua-student-id">Student ID / index number *</Label><Input id="ua-student-id" maxLength={80} value={form.studentId} onChange={(event) => update('studentId', event.target.value)} /></div>
+              <div className="space-y-1.5"><Label htmlFor="ua-student-id">Current or former student ID / index number *</Label><Input id="ua-student-id" maxLength={80} value={form.studentId} onChange={(event) => update('studentId', event.target.value)} /></div>
               <div className="space-y-1.5"><Label htmlFor="ua-programme">Programme *</Label><Input id="ua-programme" maxLength={160} value={form.programme} onChange={(event) => update('programme', event.target.value)} placeholder="Your course of study" /></div>
-              <div className="space-y-1.5"><Label htmlFor="ua-level">Level / year *</Label><Input id="ua-level" maxLength={40} value={form.level} onChange={(event) => update('level', event.target.value)} placeholder="e.g. Level 300" /></div>
+              <div className="space-y-1.5"><Label htmlFor="ua-level">Current level or graduation year *</Label><Input id="ua-level" maxLength={40} value={form.level} onChange={(event) => update('level', event.target.value)} placeholder="e.g. Diploma year 2 or Alumni, 2022" /></div>
             </div>
             <div className="space-y-1.5"><Label htmlFor="ua-availability">Availability *</Label><Textarea id="ua-availability" rows={3} maxLength={120} aria-describedby="ua-availability-help" value={form.availability} onChange={(event) => update('availability', event.target.value)} placeholder="e.g. Weekdays after 3 pm and Saturday mornings on campus." /><p id="ua-availability-help" className="text-xs text-muted-foreground">Briefly note when you can help (10–120 characters). {form.availability.length}/120</p></div>
             <div className="space-y-1.5"><Label htmlFor="ua-experience">Relevant experience *</Label><Textarea id="ua-experience" rows={4} maxLength={3000} value={form.experience} onChange={(event) => update('experience', event.target.value)} placeholder="Describe outreach, leadership, customer service, campus or digital experience." /><p className="text-xs text-muted-foreground">{form.experience.length}/3000</p></div>
-            <div className="space-y-1.5"><Label htmlFor="ua-cover">Why should we select you? *</Label><Textarea id="ua-cover" rows={5} maxLength={3000} value={form.coverNote} onChange={(event) => update('coverNote', event.target.value)} placeholder="Write a short, clear motivation." /><p className="text-xs text-muted-foreground">{form.coverNote.length}/3000</p></div>
+            <label className="block space-y-2 text-sm font-medium">How would you like to contribute?<select className="block min-h-12 w-full rounded-lg border bg-background px-3" value={contribution} onChange={event => setContribution(event.target.value)}>{['Student outreach','Content creation','Digital marketing','Events and partnerships','Other — describe below'].map(item => <option key={item}>{item}</option>)}</select></label>
+            <div className="space-y-1.5"><Label htmlFor="ua-cover">Why should we select you? *</Label><Textarea id="ua-cover" rows={5} maxLength={2900} value={form.coverNote} onChange={(event) => update('coverNote', event.target.value)} placeholder="Write a short, clear motivation." /><p className="text-xs text-muted-foreground">{form.coverNote.length}/2900</p></div>
             <label className="flex items-start gap-3 rounded-xl border p-3 text-sm"><input type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={form.terms} onChange={(event) => update('terms', event.target.checked)} /><span>I agree to protect user privacy, never request passwords or payment PINs, never charge unofficial fees, and follow UniEco Ghana’s administrator duties and code of conduct.</span></label>
             <Button className="min-h-11 w-full sm:w-auto" onClick={() => void submit()} disabled={submitting}>{submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />}{submitting ? 'Submitting…' : 'Submit application'}</Button>
           </CardContent></Card>}

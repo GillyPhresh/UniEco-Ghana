@@ -467,12 +467,12 @@ function VendorOnboarding() {
           {step === 0 && (
             <>
           <div className="space-y-2">
-            <Label htmlFor="business_name">Business name</Label>
+            <Label htmlFor="business_name">Professional, business or organisation name</Label>
             <div className="relative">
               <Store className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 id="business_name"
-                placeholder="e.g. Campus Snack Hub"
+                placeholder="Your professional name or organisation"
                 className="pl-9"
                 maxLength={120}
                 value={form.business_name}

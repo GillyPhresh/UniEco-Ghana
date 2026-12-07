@@ -34,7 +34,7 @@ function Content() {
   const [openingSaving, setOpeningSaving] = useState(false);
   const [openingId, setOpeningId] = useState('');
   const [openingStatus, setOpeningStatus] = useState('');
-  const [openingClosesOn, setOpeningClosesOn] = useState('2026-11-30');
+  const [openingClosesOn, setOpeningClosesOn] = useState('');
   const [openingLink, setOpeningLink] = useState<string | null>(null);
 
   const load = useCallback(async () => {

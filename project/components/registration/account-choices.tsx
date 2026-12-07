@@ -4,7 +4,7 @@ import type { RegistrationIntent } from '@/lib/auth/registration-access';
 const choices = {
   buyer: { name: 'Student buyer', description: 'Find what you need on campus and message sellers. You can switch to selling later.', badge: 'Free', icon: ShoppingBag },
   student: { name: 'Student seller', description: 'List what you sell and share posts with your campus. Eligible sellers can earn referral rewards.', badge: '', icon: GraduationCap },
-  external_vendor: { name: 'Business', description: 'Reach students looking for your products or services. Create a business profile for review.', badge: '', icon: Store },
+  external_vendor: { name: 'Business or professional', description: 'Offer products or services on or off campus. Join as an independent worker, campus vendor, private company or authorised public-sector representative.', badge: '', icon: Store },
 } as const;
 
 export const registrationAccountName = (intent: RegistrationIntent) => choices[intent].name;

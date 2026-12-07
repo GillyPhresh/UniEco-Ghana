@@ -3,6 +3,13 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 const root = new URL('..', import.meta.url);
+test('expanded qualifications and campus opportunity use existing registration paths', async () => {
+  const [schema,student,signup,apply] = await Promise.all(['lib/validation/index.ts','app/onboarding/student/page.tsx','app/signup/page.tsx','app/university-admin/apply/page.tsx'].map(read));
+  for (const value of ['Diploma','Higher National Diploma','Bachelor’s degree','Master’s degree','PhD / doctorate','Independent professional','Government institution','Private company']) assert.ok(schema.includes(value));
+  assert.match(student,/academicStages.map/);
+  assert.match(signup,/intent=buyer&next=%2Funiversity-admin%2Fapply/);
+  assert.match(apply,/p_cover_note:.*contribution/);
+});
 const read = async (path) => (await readFile(new URL(path, root), 'utf8')).replace(/\r\n/g, '\n');
 
 test('email signup is configured for immediate sessions and does not route through confirmation', async () => {

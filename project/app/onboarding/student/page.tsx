@@ -1,4 +1,5 @@
 'use client';
+import { academicStages, academicStageLabel } from '@/lib/validation';
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -516,13 +517,13 @@ function StudentOnboarding() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="level">Level</Label>
+                  <Label htmlFor="level">Qualification or study stage</Label>
                   <Select
                     value={form.level}
                     onValueChange={(v) => updateForm('level', v)}
                   >
                     <SelectTrigger id="level">
-                      <SelectValue placeholder="Select level" />
+                      <SelectValue placeholder="Choose your qualification or stage" />
                     </SelectTrigger>
                     <SelectContent>
                       {['100', '200', '300', '400', '500', '600'].map((lvl) => (
@@ -530,7 +531,8 @@ function StudentOnboarding() {
                           Level {lvl}
                         </SelectItem>
                       ))}
-                      <SelectItem value="graduate">Graduate</SelectItem>
+                      {academicStages.map(stage => <SelectItem key={stage} value={stage}>{stage}</SelectItem>)}
+                      <SelectItem value="graduate">Graduate / alumni</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -571,7 +573,7 @@ function StudentOnboarding() {
                   <div><dt className="text-muted-foreground">Phone</dt><dd className="mt-0.5 break-words font-medium">{form.phone || 'Not entered'}</dd></div>
                   <div><dt className="text-muted-foreground">University</dt><dd className="mt-0.5 break-words font-medium">{selectedUniversity?.short_name || selectedUniversity?.name || 'Not selected'}</dd></div>
                   <div><dt className="text-muted-foreground">Programme</dt><dd className="mt-0.5 break-words font-medium">{form.programme || 'Not entered'}</dd></div>
-                  <div><dt className="text-muted-foreground">Level</dt><dd className="mt-0.5 font-medium">{form.level === 'graduate' ? 'Graduate' : form.level ? `Level ${form.level}` : 'Not selected'}</dd></div>
+                  <div><dt className="text-muted-foreground">Qualification or stage</dt><dd className="mt-0.5 font-medium">{academicStageLabel(form.level) || 'Not selected'}</dd></div>
                 </dl>
                 <button type="button" onClick={() => setStep(1)} className="mt-3 text-xs font-semibold text-primary underline underline-offset-2">Edit study details</button>
               </div>

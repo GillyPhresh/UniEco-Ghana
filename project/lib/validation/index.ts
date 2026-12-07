@@ -28,19 +28,21 @@ export const signUpSchema = signUpBaseSchema.refine(
   }
 );
 
+export const academicStages = ['Certificate', 'Diploma', 'Higher National Diploma', "Bachelor’s degree", 'Postgraduate diploma', "Master’s degree", 'MPhil', 'PhD / doctorate', 'Professional qualification', 'Other programme'] as const;
+export const academicStageLabel = (value: string) => value === 'graduate' ? 'Graduate / alumni' : /^\d+$/.test(value) ? `Level ${value}` : value;
 export const studentOnboardingSchema = z.object({
   university_id: z.string().uuid('Select your university'),
   programme: z.string().max(120, 'Programme is too long').optional().or(z.literal('')),
   faculty: z.string().max(120, 'Faculty is too long').optional().or(z.literal('')),
   department: z.string().max(120, 'Department is too long').optional().or(z.literal('')),
-  level: z.enum(['100', '200', '300', '400', '500', '600', 'graduate'], {
+  level: z.enum(['100', '200', '300', '400', '500', '600', 'graduate', ...academicStages], {
     error: 'Select your level',
   }),
   index_number: z.string().max(80, 'Index number seems too long').optional().or(z.literal('')),
   admission_year: z
     .number()
     .int()
-    .min(2000, 'Enter a valid admission year')
+    .min(1950, 'Enter a valid admission year')
     .max(new Date().getFullYear() + 1, 'Admission year cannot be in the future'),
   phone: z
     .string()
@@ -144,6 +146,11 @@ export const eventSchema = z.object({
 });
 
 export const businessCategories = [
+  'Independent professional',
+  'Public sector services',
+  'Government institution',
+  'Private company',
+  'Community organisation',
   'Food & Drinks',
   'Fashion & Apparel',
   'Electronics',
