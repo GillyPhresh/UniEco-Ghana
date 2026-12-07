@@ -92,7 +92,7 @@ test('places two verified portraits side by side within the bottom of the lead p
   assert.deepEqual(await colorAt(236, 644), [19, 122, 167]);
   assert.deepEqual(await colorAt(844, 644), [101, 81, 46]);
   assert.deepEqual(await colorAt(236, 512), [255, 255, 255]);
-  assert.deepEqual(await colorAt(104, 512), [33, 28, 43], 'corners are clipped to expose the lead image');
+  assert.deepEqual(await colorAt(104, 512), [16, 61, 52], 'square lead photo is contained on the brand background');
 });
 
 test('briefing renders a numbered page with multiple source-attributed updates', async () => {

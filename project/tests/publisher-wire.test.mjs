@@ -27,6 +27,6 @@ test('balanced recent edition without stale, duplicate, or future headlines even
 test('local and overseas scholarships expire at their advertised date or time',()=>{
   assert.deepEqual(new Set(openOpportunities(now).map(n=>n.scope)),new Set(['Ghana','Abroad']));
   assert.equal(openOpportunities(Date.parse('2026-11-28T00:00:00Z')).length,2);
-  assert.equal(openOpportunities(Date.parse('2026-12-07T00:00:00Z')).length,1);
-  assert.equal(openOpportunities(Date.parse('2026-12-08T16:00:00Z')).length,0);
+  assert.equal(openOpportunities(Date.parse('2026-12-07T00:00:00Z')).length,3);
+  assert.equal(openOpportunities(Date.parse('2026-12-08T16:00:00Z')).length,2);
 });

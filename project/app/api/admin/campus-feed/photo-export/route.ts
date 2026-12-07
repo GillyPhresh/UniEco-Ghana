@@ -23,7 +23,7 @@ export async function POST(request:Request){
     const image=sharp(raw,{limitInputPixels:20000000,failOn:'warning'});
     const m=await image.metadata();
     if(!m.width||!m.height||Math.min(m.width,m.height)<400||Math.max(m.width,m.height)<640||(m.pages||1)>1)throw Error();
-    bytes=await image.timeout({seconds:4}).rotate().resize(1080,852,{fit:'cover'}).jpeg({quality:92}).toBuffer();
+    bytes=await image.timeout({seconds:4}).rotate().resize(1080,852,{fit:'inside',withoutEnlargement:true}).jpeg({quality:92}).toBuffer();
   }catch{return privateJson({error:'Choose a clear, still photograph at least 640 × 400 pixels.'},422);}
   return renderUpdateFlyer(item,{format:'jpeg',editorPhoto:{bytes,credit:input.credit.trim()}});
 }

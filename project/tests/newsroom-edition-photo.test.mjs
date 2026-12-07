@@ -56,14 +56,15 @@ test('real raster export uses the exact cleared source photo and prints its cred
    assert.equal(reads.at(-1),story.media_url);
  }
 });
-test('all update sections require a cleared story photo for JPEG and PNG downloads',async()=>{
+test('every section can download a headline edition without substituting a photo',async()=>{
  const render=testModules()('lib/ai/flyer.tsx').renderUpdateFlyer;
  for(const category of ['news','events','opportunities','research','notices','campus_life']){
    for(const format of ['jpeg','png']){
      const r=await render({...story,category,clearedCredit:null},{format,download:true});
-     assert.equal(r.status,422);
-     assert.equal(r.headers.get('Content-Disposition'),null);
-     assert.equal((await r.json()).code,'story_photo_unavailable');
+     assert.equal(r.status,200);
+     assert.equal(r.headers.get('X-UniEco-Photo-Type'),'headline');
+     assert.match(r.headers.get('Content-Disposition'),/^attachment/);
+     assert.equal((await sharp(Buffer.from(await r.arrayBuffer())).metadata()).format,format);
    }
  }
 });

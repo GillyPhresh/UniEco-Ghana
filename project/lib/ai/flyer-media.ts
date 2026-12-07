@@ -77,7 +77,7 @@ async function fetchStoryVisuals(article: URL, story: Story): Promise<PublisherV
       if (!meta.format || !formats.includes(meta.format) || !meta.width || !meta.height
         || meta.width < (portrait ? 170 : 640) || meta.height < (portrait ? 170 : 400) || (meta.pages || 1) > 1) return undefined;
       const raster = await image.timeout({ seconds: 2 }).rotate()
-        .resize(portrait ? 300 : 1080, portrait ? 300 : 728, { fit: 'cover', position: portrait ? 'attention' : 'centre' })
+        .resize(portrait ? 300 : 1080, portrait ? 300 : 852, { fit: portrait ? 'cover' : 'inside', position: 'attention', withoutEnlargement:true })
         .jpeg({ quality: 84, mozjpeg: true }).toBuffer();
       return { src: jpeg(raster), description: portrait ? 'Publisher portrait' : 'Publisher photo',
         credit: photo.credit + (photo.license === 'Publisher image' ? ' · Source article photo' : ' · ' + photo.license), attributionRequired: photo.license === 'CC BY 4.0' };

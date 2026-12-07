@@ -125,18 +125,16 @@ export async function renderUpdateFlyer(data: FlyerItem, options: UpdateFlyerOpt
   const [logo, visual, fonts] = await Promise.all([updateFlyerLogoData(), options.editorPhoto
     ? {background:{src:'data:image/jpeg;base64,'+options.editorPhoto.bytes.toString('base64'),credit:options.editorPhoto.credit,description:'Publisher photo',attributionRequired:false},portraits:[]}
     : resolveFlyerVisual({...data,licensedOnly:!!options.draft}, data.clearedCredit!==null && (!options.draft || !!data.clearedCredit)), flyerFonts()]);
-  if (!visual || visual.background.description !== 'Publisher photo') return Response.json({code:'story_photo_unavailable'}, {status:422, headers:{'Cache-Control':'no-store'}});
   const title = oneLine(data.title, 220, 'Campus update');
   const summary = updateSummary(data.excerpt, data.title, title.length > 135 ? 82 : 138);
-  const source = oneLine(data.source_label, 85, 'Original publisher');
-  const portraits = visual.portraits.slice(0, 2);
-  const requiresCreditLink = [visual.background, ...portraits].some((photo) => photo.attributionRequired);
+  const portraits = visual?.portraits.slice(0, 2) ?? [];
+  const requiresCreditLink = !!visual && [visual.background, ...portraits].some((photo) => photo.attributionRequired);
   const portraitCredits = Array.from(new Set(portraits.map((portrait) => portrait.credit))).join(' / ');
   const photoNote = 'Photo: ';
   const portraitNames = portraits.map((portrait) => oneLine(portrait.name, 46)).join(' · ');
   const titleSize = title.length > 172 ? 39 : title.length > 134 ? 43 : title.length > 98 ? 48 : title.length > 62 ? 53 : 59;
   const format = options.format || 'png';
-  const photoKind = 'story';
+  const photoKind = visual ? 'story' : 'headline';
   const filename = (options.draft ? 'unieco-draft-update' : 'unieco-campus-update') + (format === 'jpeg' ? '.jpg' : '.png');
   const headers = {
     'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
@@ -147,8 +145,8 @@ export async function renderUpdateFlyer(data: FlyerItem, options: UpdateFlyerOpt
 
   const card = new ImageResponse(
     <div style={{ ...col, width: '100%', height: '100%', fontFamily: 'Noto Sans', color: newsInk, background: '#eeeeec' }}>
-      <div style={{ ...row, height: leadHeight, width: '100%', position: 'relative', flexShrink: 0, background: '#103d34' }}>
-        <img src={visual.background.src} alt="" width={1080} height={leadHeight} style={{ position: 'absolute', top: 0, left: 0, objectFit: 'cover' }} />
+      <div style={{ ...row, height: visual ? leadHeight : 238, width: '100%', position: 'relative', flexShrink: 0, background: '#103d34' }}>
+        {visual ? <img src={visual.background.src} alt="" width={1080} height={leadHeight} style={{ position: 'absolute', top: 0, left: 0, objectFit: 'contain' }} /> : <span style={{position:'absolute',left:214,top:67,color:'#fff',fontSize:48,fontWeight:700}}>UniEco Ghana Updates</span>}
         {logo && <div style={{ position: 'absolute', top: 34, left: 40, width: 142, height: 122, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 7, borderRadius: 12, background: 'rgba(255,255,255,0.22)' }}>
           <img src={logo} alt="UniEco Ghana" width="128" height="108" style={{ objectFit: 'contain', opacity: 0.9 }} />
         </div>}
@@ -192,9 +190,9 @@ export async function renderUpdateFlyer(data: FlyerItem, options: UpdateFlyerOpt
             <span style={{ fontSize: 15, fontWeight: 700 }}>@uniecoghana</span>
           </div>
         </div>
-        <span style={{ fontSize: 13, color: '#474747' }}>{source !== 'UniEco Ghana News Desk' ? 'Reporting: '+source+' · ' : ''}{photoNote}{visual.background.credit}{portraitCredits ? ' · Portraits: ' + portraitCredits : ''}{requiresCreditLink ? ' · CC BY 4.0 · Full credits on UniEco' : ''}</span>
+        {visual && <span style={{ fontSize: 13, color: '#474747' }}>{photoNote}{visual.background.credit}{portraitCredits ? ' · Portraits: ' + portraitCredits : ''}{requiresCreditLink ? ' · CC BY 4.0 · Full credits on UniEco' : ''}</span>}
       </div>
-    </div>, { ...updateCardSize, headers, ...(fonts.length ? { fonts } : {}) },
+    </div>, { ...updateCardSize, height:visual ? updateCardSize.height : 1000, headers, ...(fonts.length ? { fonts } : {}) },
   );
   if (format === 'png') return card;
   const bytes = await sharp(Buffer.from(await card.arrayBuffer()), { limitInputPixels: updateCardSize.width * updateCardSize.height })

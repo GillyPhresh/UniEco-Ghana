@@ -27,7 +27,7 @@ export function CampusUpdateActions({ id, title, publisher=false, preload = fals
   const [busy, setBusy] = useState(false);
   const [manualUrl, setManualUrl] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'error' | 'missing'>('idle');
-  const [prepared, setPrepared] = useState<{ id: string; file: File } | null>(null);
+  const [prepared, setPrepared] = useState<{ id: string; file: File; headline?:boolean } | null>(null);
   const [preview, setPreview] = useState('');
   const requestRef = useRef<AbortController | null>(null);
   const anchorRef = useRef<HTMLDivElement>(null);
@@ -41,8 +41,14 @@ export function CampusUpdateActions({ id, title, publisher=false, preload = fals
     setStatus('loading');
     void (async () => {
       try {
-        const response = await fetch(flyerUrl, { cache: 'no-store', signal: task.signal });
-        if (response.status === 422 || (response.ok && response.headers.get('X-UniEco-Photo-Type') !== 'story')) {
+        const fetchFile = () => fetch(flyerUrl, { cache: 'no-store', signal: task.signal });
+        let response = await fetchFile();
+        for(let retry=0;response.status===429 && retry<2;retry++){
+          await new Promise(resolve=>setTimeout(resolve,3000));
+          if(task.signal.aborted)return;
+          response=await fetchFile();
+        }
+        if (response.status === 422) {
           if (!task.signal.aborted) setStatus('missing');
           return;
         }
@@ -51,7 +57,7 @@ export function CampusUpdateActions({ id, title, publisher=false, preload = fals
         const blob = await response.blob();
         if (!blob.size || blob.size > maxFileBytes) throw new Error();
         if (!task.signal.aborted) {
-          setPrepared({ id, file: new File([blob], filename, { type: 'image/jpeg' }) });
+          setPrepared({ id, headline:response.headers.get('X-UniEco-Photo-Type')==='headline', file: new File([blob], filename, { type: 'image/jpeg' }) });
           setStatus('idle');
         }
       } catch {
@@ -125,7 +131,7 @@ export function CampusUpdateActions({ id, title, publisher=false, preload = fals
       }}>
         <DialogHeader className="pr-10">
           <DialogTitle>Share flyer</DialogTitle>
-          <DialogDescription>{file ? 'The photo and update are together in one JPEG. Share it or download it below.' : status === 'missing' ? 'No usable story photo was available. You can still share the article link.' : 'Checking the story photo…'}</DialogDescription>
+          <DialogDescription>{file ? prepared?.headline ? 'Headline edition · No usable story photo was found. Your JPEG is ready.' : 'The photo and update are together in one JPEG.' : 'Preparing your update for sharing.'}</DialogDescription>
         </DialogHeader>
         {preview && <figure className="flex justify-center overflow-hidden rounded-lg bg-muted p-1.5">
           {/* The preview is the exact local File being shared, not a second remote image. */}
@@ -143,7 +149,7 @@ export function CampusUpdateActions({ id, title, publisher=false, preload = fals
           <Button type="button" variant="ghost" className="h-11" onClick={() => void copyLink()}><Link2 className="mr-2 h-4 w-4" />Copy story link</Button>
         </div>
         {manualUrl && <label className="grid min-w-0 gap-1 text-xs">Copy this story link<input readOnly className="w-full min-w-0 rounded border bg-background p-2" value={manualUrl} onFocus={(event) => event.currentTarget.select()} /></label>}
-        {editor && status==='missing' && <EditorFlyerUpload key={'upload:'+id} id={id} onReady={newFile=>{requestRef.current?.abort();requestRef.current=null;setPrepared({id,file:newFile});setStatus('idle');}}/>}
+        {editor && (status==='missing' || prepared?.headline) && <EditorFlyerUpload key={'upload:'+id} id={id} onReady={newFile=>{requestRef.current?.abort();requestRef.current=null;setPrepared({id,file:newFile});setStatus('idle');}}/>}
       </DialogContent>
     </Dialog>
   </div>;

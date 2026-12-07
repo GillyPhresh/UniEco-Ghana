@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import {dispatchPhoto} from '@/lib/ai/desk-sections';
+import {deskBrief} from '@/lib/ai/news-desk';
 import { campusFeedUuid } from '@/lib/ai/research-catalog';
 import { renderUpdateFlyer, renderUpdatePhoto } from '@/lib/ai/flyer';
 
@@ -10,14 +11,15 @@ const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosnif
 const unavailable = () => new Response('Approved campus update not found.', { status: 404, headers });
 class PhotoUnavailable extends Error {}
 const maxCardBytes = 3 * 1024 * 1024;
-const completed = new Map<string, { bytes: ArrayBuffer; until: number }>();
-const rendering = new Map<string, Promise<ArrayBuffer>>();
+type Raster = {bytes:ArrayBuffer;kind:string};
+const completed = new Map<string, Raster & { until: number }>();
+const rendering = new Map<string, Promise<Raster>>();
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const publisherKey=params.get('publisher');
   if(publisherKey!==null){
-    if(publisherKey.length>2048 || !publisherKey.startsWith('https://'))return unavailable();
+    if(!publisherKey || publisherKey.length>2048 || (!publisherKey.startsWith('https://') && !deskBrief(publisherKey)))return unavailable();
     const {publisherCard}=await import('@/lib/ai/publisher-card.server');
     const item=await publisherCard(publisherKey);
     return item ? cardResponse(item,params) : unavailable();
@@ -56,28 +58,29 @@ async function cardResponse(flyerItem:import('@/lib/ai/flyer').FlyerItem,params:
     if (stored && stored.until <= Date.now()) { completed.delete(key); stored = undefined; }
     let task = rendering.get(key);
     if (!stored && !task) {
-      if (rendering.size >= 3) return new Response('Flyer generation is busy. Please try again.', { status: 429, headers: { ...headers, 'Retry-After': '3' } });
+      if (rendering.size >= (format==='photo'?2:3)) return new Response('Flyer generation is busy. Please try again.', { status: 429, headers: { ...headers, 'Retry-After': '3' } });
       task = (format === 'photo' ? renderUpdatePhoto(flyerItem) : renderUpdateFlyer(flyerItem, { format }))
         .then(async image => {
           if (image.status === 204 || image.status === 422) throw new PhotoUnavailable();
           if (!image.ok) throw new Error('Flyer renderer failed');
-          if (image.headers.get('X-UniEco-Photo-Type') !== 'story') throw new PhotoUnavailable();
-          return image.arrayBuffer();
+          const kind=image.headers.get('X-UniEco-Photo-Type');
+          if (kind !== 'story' && !(format !== 'photo' && kind === 'headline')) throw new PhotoUnavailable();
+          return {bytes:await image.arrayBuffer(),kind};
         })
-        .then(bytes => {
+        .then(({bytes,kind}) => {
         if (!bytes.byteLength || bytes.byteLength > maxCardBytes) throw new Error('Invalid flyer size');
         if (completed.size >= 16) completed.delete(completed.keys().next().value!);
-        completed.set(key, { bytes, until: Date.now() + 5 * 60_000 });
-        return bytes;
+        completed.set(key, { bytes,kind, until: Date.now() + (kind==='story'?300_000:30_000) });
+        return {bytes,kind};
       }).finally(() => { rendering.delete(key); });
       rendering.set(key, task);
     }
-    const bytes = stored?.bytes || await task;
-    if (!bytes) throw new Error('Missing flyer');
+    const raster = stored || await task;
+    if (!raster) throw new Error('Missing flyer');
     const extension = format === 'png' ? 'png' : 'jpg';
-    return new Response(bytes, {
+    return new Response(raster.bytes, {
       headers: { ...headers, 'Content-Type': format === 'png' ? 'image/png' : 'image/jpeg',
-        'X-UniEco-Photo-Type': 'story',
+        'X-UniEco-Photo-Type': raster.kind,
         'Content-Disposition': (params.get('download') === '1' ? 'attachment' : 'inline') + '; filename="unieco-campus-update.' + extension + '"' },
     });
   } catch (error) {
