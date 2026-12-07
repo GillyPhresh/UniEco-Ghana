@@ -3,6 +3,13 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 const root = new URL('..', import.meta.url);
+test('Google signup asks for identity and does not continue after a refused type change', async () => {
+  const [google,callback,signup,migration] = await Promise.all(['app/auth/google/route.ts','app/auth/callback/route.ts','app/signup/page.tsx','supabase/migrations/20261207120000_0222_correct_unfinished_registration_choice.sql'].map(read));
+  assert.match(google,/prompt: 'select_account'/);
+  assert.match(callback,/intentError \|\| saved !== true/);
+  assert.match(signup,/url.searchParams.set\('intent', value\)/);
+  for (const table of ['buyer_registrations','payments','vendors','registration_fee_waivers']) assert.ok(migration.includes('FROM public.'+table));
+});
 test('expanded qualifications and campus opportunity use existing registration paths', async () => {
   const [schema,student,signup,apply] = await Promise.all(['lib/validation/index.ts','app/onboarding/student/page.tsx','app/signup/page.tsx','app/university-admin/apply/page.tsx'].map(read));
   for (const value of ['Diploma','Higher National Diploma','Bachelor’s degree','Master’s degree','PhD / doctorate','Independent professional','Government institution','Private company']) assert.ok(schema.includes(value));

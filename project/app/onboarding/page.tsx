@@ -19,12 +19,17 @@ export default function OnboardingPage() {
   const [choosing, setChoosing] = useState(false);
   const [choiceError, setChoiceError] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [issue, setIssue] = useState<{ locked: boolean; intent: string; next: string } | null>(null);
   const userId = user?.id;
 
   useEffect(() => {
     if (loading) return;
     const params = new URLSearchParams(window.location.search);
     const requestedNext = safeInternalPath(params.get('next'));
+    if (userId && params.has('choice_issue')) {
+      setIssue({ locked: params.get('choice_issue') === 'locked', intent: params.get('intent') || '', next: requestedNext });
+      return;
+    }
     if (!userId) {
       router.replace(withNext('/signin', requestedNext));
       return;
@@ -71,8 +76,8 @@ export default function OnboardingPage() {
     setChoosing(true);
     setChoiceError(false);
     try {
-      const { error } = await supabase.rpc('set_my_registration_intent', { p_intent: intent }).abortSignal(AbortSignal.timeout(10_000));
-      if (error) throw error;
+      const { data, error } = await supabase.rpc('set_my_registration_intent', { p_intent: intent }).abortSignal(AbortSignal.timeout(10_000));
+      if (error || data !== true) throw new Error('Choice not saved');
       setRetry((value) => value + 1);
     } catch {
       setChoiceError(true);
@@ -81,6 +86,11 @@ export default function OnboardingPage() {
     }
   }
 
+  if (issue) return <AuthLayout title={issue.locked ? 'This Google account already has a registration' : 'Your choice wasn’t saved'}>
+    <p className="mb-4 text-sm">{issue.locked ? 'Continue with its existing registration, or choose a different Google account for your new registration.' : 'Try Google again to continue with your selected account type.'}</p>
+    <Button asChild className="min-h-11 w-full"><a href={'/auth/google-production?' + new URLSearchParams({intent: issue.intent, next: withNext('/onboarding', issue.next)})}>Choose Google account</a></Button>
+    <a className="mt-3 inline-flex min-h-11 items-center underline" href={withNext('/onboarding', issue.next)}>Continue existing registration</a>
+  </AuthLayout>;
   if (state === 'choose' && !loading) return <AuthLayout title="Choose an account type" subtitle="How will you use UniEco Ghana?">
     <AccountChoices onChoose={(intent) => void choose(intent)} busy={choosing} />
     {choiceError && <p role="alert" className="mt-3 text-sm text-destructive">We couldn’t save your choice. Please try again.</p>}

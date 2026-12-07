@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: `${publicOrigin}/auth/callback` },
+    options: { redirectTo: `${publicOrigin}/auth/callback`, queryParams: { prompt: 'select_account' } },
   });
 
   if (error || !data.url) {

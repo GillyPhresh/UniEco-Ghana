@@ -65,6 +65,22 @@ export default function SignUpPage() {
     resolver: zodResolver(signUpSchema),
   });
 
+  function chooseAccountType(value: RegistrationIntent | null) {
+    const url = new URL(window.location.href);
+    if (value) url.searchParams.set('intent', value);
+    else url.searchParams.delete('intent');
+    // An invitation for one lane must not be consumed by a different lane.
+    if (accountType && accountType !== value) {
+      url.searchParams.delete('invite');
+      url.searchParams.delete('ref');
+      url.searchParams.delete('university_admin_token');
+      for (const key of ['unieco_pending_registration_invite','unieco_pending_referral_code','unieco_pending_university_admin_token']) window.sessionStorage.removeItem(key);
+    }
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    setAccountType(value);
+    setAuthError(null);
+  }
+
   const signupDestination = () => {
     const query = new URLSearchParams(window.location.search);
     const institutionAdminInvite = query.get('institution_admin_invite');
@@ -140,7 +156,7 @@ export default function SignUpPage() {
               exit={{ opacity: 0, y: -10 }}
               className="space-y-4"
             >
-              <AccountChoices onChoose={setAccountType} sellerInvite={sellerInvite} />
+              <AccountChoices onChoose={chooseAccountType} sellerInvite={sellerInvite} />
               <section className="space-y-2 rounded-xl border p-4">
                 <h2 className="font-semibold">University administrator opportunity</h2>
                 <p className="text-sm text-muted-foreground">Current student or graduate? Help your campus through content, marketing or outreach. Create a free account, then apply for an open position at your university.</p>
@@ -161,7 +177,7 @@ export default function SignUpPage() {
                   <p className="text-sm font-semibold">{registrationAccountName(accountType)}</p>
                   <p className="text-xs text-muted-foreground">{accountType === 'buyer' ? 'Free to join. Choose your campus during setup.' : 'Set up your profile next. You’ll see any registration fee before you pay.'}</p>
                 </div>
-                <Button type="button" variant="ghost" onClick={() => { setAccountType(null); setAuthError(null); }} disabled={googleLoading || isSubmitting} className="min-h-11 shrink-0 px-2 text-primary">
+                <Button type="button" variant="ghost" onClick={() => chooseAccountType(null)} disabled={googleLoading || isSubmitting} className="min-h-11 shrink-0 px-2 text-primary">
                   <ArrowLeft className="mr-1 size-3.5" /> Change account type
                 </Button>
               </div>}

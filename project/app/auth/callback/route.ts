@@ -49,11 +49,14 @@ export async function GET(request: NextRequest) {
   }
 
   if (intent) {
-    const { error: intentError } = await supabase.rpc('set_my_registration_intent', { p_intent: intent });
-    if (intentError) {
-      console.error('[auth/callback] Could not persist Google registration intent', { message: intentError.message });
-      // The session is already established. Let onboarding retry from the
-      // persisted account state instead of sending the user back to sign up.
+    const { data: saved, error: intentError } = await supabase.rpc('set_my_registration_intent', { p_intent: intent });
+    if (intentError || saved !== true) {
+      const conflict = new URL('/onboarding', publicOrigin);
+      conflict.searchParams.set('choice_issue', intentError ? 'retry' : 'locked');
+      conflict.searchParams.set('intent', intent);
+      const target = new URL(destination, publicOrigin);
+      conflict.searchParams.set('next', target.pathname === '/onboarding' ? safeInternalPath(target.searchParams.get('next')) : destination);
+      return clearOAuthState(NextResponse.redirect(conflict));
     }
   }
 
