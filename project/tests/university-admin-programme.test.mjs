@@ -76,6 +76,14 @@ test('super-admin opening changes require an explicit status selection', async (
   assert.match(page, /p_closes_at: closesAt\?\.toISOString\(\) \?\? null/);
 });
 
+test('reviewers can see live status and share the application without editing a window', async () => {
+  const page = await read('app/admin/university-administrators/page.tsx');
+  assert.match(page,/rpc\('admin_recruitment_summary'\)/);
+  assert.ok(page.indexOf('Copy application link</Button>') < page.indexOf('Change application window</summary>'));
+  assert.match(page,/Recruitment status unavailable/);
+  assert.match(page,/Applications could not be loaded/);
+});
+
 test('volunteer reminders are private, preference-aware and deduplicated across appointments', async () => {
   const sql = await read('supabase/migrations/20261207220000_0223_volunteer_referral_updates.sql');
   for (const guard of ["a.status='active'", "f.status='qualified'", 'GROUP BY a.user_id', 'r.can_nudge AND r.recent=0',
