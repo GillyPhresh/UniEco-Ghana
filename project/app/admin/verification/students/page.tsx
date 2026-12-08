@@ -102,7 +102,7 @@ function Content() {
         <h1 className="font-display text-2xl font-bold text-foreground flex items-center gap-2">
           <UserCheck className="h-6 w-6 text-primary" /> Student Verification Center
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">{total} records</p>
+        <p className="mt-1 text-sm text-muted-foreground">{total} verification records in this view. Student buyer signup does not submit a verification request. <a className="font-semibold text-primary underline" href="/admin/users">Find buyer registration details in Users</a>.</p>
       </div>
 
       <Tabs value={filter} onValueChange={setFilter}>
