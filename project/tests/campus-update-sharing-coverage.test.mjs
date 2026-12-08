@@ -47,13 +47,16 @@ test('news flyers place a light watermark behind the copy and use the editorial 
   assert.doesNotMatch(flyer, /width="88" height="88" style=\{\{ objectFit: 'contain', flexShrink: 0 \}\}/);
   assert.doesNotMatch(flyer, /width: 194, height: 194/);
   assert.doesNotMatch(flyer, /background: '#fff'.*boxShadow/);
-  assert.match(flyer, /<svg aria-hidden="true" width=\{132\} height=\{108\}/);
+  assert.match(flyer, /<svg aria-hidden="true" width=\{80\} height=\{54\}/);
   assert.match(flyer, /<path fill=\{newsRed\}/);
   assert.match(flyer, /uniecoghana\.com/);
   assert.match(flyer, /@uniecoghana/);
   assert.match(flyer, /cx="12" cy="12" r="9\.25"/);
-  assert.match(flyer, /Pictured: \{portraitNames\}[\s\S]*UniEco Ghana News Desk/);
-  assert.match(flyer, /<svg aria-hidden="true" width=\{19\} height=\{19\} viewBox="0 0 24 24">/);
+  assert.match(flyer, /top: -39, left: 30[\s\S]*UniEco Ghana News Desk/);
+  for (const network of ['Instagram', 'Facebook', 'X', 'TikTok', 'LinkedIn', 'WhatsApp']) {
+    assert.match(flyer, new RegExp('aria-label="' + network + '"'));
+  }
+  assert.match(flyer, /requiresCreditLink && <span[\s\S]*Photo credit:/);
   assert.doesNotMatch(flyer, /width: 19, height: 65/);
 });
 

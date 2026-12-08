@@ -28,9 +28,9 @@ async function checkPng(response, letterhead = false) {
     assert.ok(photo.channels.slice(0, 3).every((channel) => channel.stdev > 24), 'lead region contains a photograph, not a blank placeholder');
     const colorAt = (x, y) => sharp(png).extract({ left: x, top: y, width: 1, height: 1 }).removeAlpha().raw().toBuffer().then((p) => [...p]);
     assert.notDeepEqual(await colorAt(76, 49), [255, 255, 255], 'the lead photo is not covered by a white logo tile');
-    assert.deepEqual(await colorAt(76, 765), [163, 23, 34], 'red category tag below the full-bleed photo');
+    assert.deepEqual(await colorAt(105, 900), [163, 23, 34], 'category tag sits inside the white quote panel');
     const footer = await colorAt(105, 1435);
-    assert.ok(footer.every((component) => component > 215 && component < 240), 'thin, light-gray credits footer');
+    assert.deepEqual(footer, [17, 21, 18], 'social footer has clear dark contrast');
     return;
   }
   const footer = await sharp(png).extract({ left: 400, top: 1130, width: 400, height: 100 }).removeAlpha().raw().toBuffer();
@@ -86,6 +86,13 @@ test('update flyer uses the official transparent logo behind the story copy and 
   assert.match(flyerSource, /@uniecoghana/);
   assert.match(flyerSource, /cx="12" cy="12" r="9\.25"/);
   assert.match(flyerSource, /viewBox="0 0 24 24"/);
+  assert.match(flyerSource, /top: -39, left: 30/);
+  assert.match(flyerSource, /margin: '-94px 48px 0'/);
+  for (const network of ['Instagram', 'Facebook', 'X', 'TikTok', 'LinkedIn', 'WhatsApp']) {
+    assert.match(flyerSource, new RegExp('aria-label="' + network + '"'));
+  }
+  assert.match(flyerSource, /requiresCreditLink && <span[\s\S]*Photo credit:/);
+  assert.doesNotMatch(flyerSource, /Reporting: /);
 });
 
 test('places two verified portraits side by side within the bottom of the lead photo, with white circular frames', async () => {
@@ -105,7 +112,7 @@ test('places two verified portraits side by side within the bottom of the lead p
   assert.deepEqual(await colorAt(236, 512), [19, 122, 167]);
   assert.deepEqual(await colorAt(844, 512), [101, 81, 46]);
   assert.deepEqual(await colorAt(236, 380), [255, 255, 255]);
-  for (const [x,y] of [[1,1],[1078,1],[1,718],[1078,718]]) assert.deepEqual(await colorAt(x,y), [33,28,43], 'photo fills the lead at every corner');
+  for (const [x,y] of [[1,1],[1078,1],[1,650],[1078,650]]) assert.deepEqual(await colorAt(x,y), [33,28,43], 'photo fills the lead at every corner');
 });
 
 test('briefing renders a numbered page with multiple source-attributed updates', async () => {

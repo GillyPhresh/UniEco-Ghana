@@ -25,7 +25,7 @@ export type FlyerItem = {
 
 export const flyerSize = { width: 1080, height: 1350 };
 const updateCardSize = { width: 1080, height: 1440 };
-const standardLeadHeight = 720;
+const standardLeadHeight = 790;
 const newsRed = '#a31722';
 const newsInk = '#242323';
 const ink = '#102c24';
@@ -128,11 +128,9 @@ export async function renderUpdateFlyer(data: FlyerItem, options: UpdateFlyerOpt
   const { title, summary } = flyerCopy(data.title, data.excerpt);
   const portraits = visual?.portraits.slice(0, 2) ?? [];
   // Give the photograph the spare space when the source supplies little usable text.
-  const leadHeight = portraits.length || title.length > 120 || summary.length > 90 ? standardLeadHeight : summary ? 810 : 920;
+  const leadHeight = portraits.length || title.length > 150 || summary.length > 200 ? standardLeadHeight : summary ? 940 : 1020;
   const requiresCreditLink = !!visual && [visual.background, ...portraits].some((photo) => photo.attributionRequired);
   const portraitCredits = Array.from(new Set(portraits.map((portrait) => portrait.credit))).join(' / ');
-  const photoNote = 'Photo: ';
-  const portraitNames = portraits.map((portrait) => oneLine(portrait.name, 46)).join(' · ');
   const titleSize = title.length > 172 ? 38 : title.length > 134 ? 43 : title.length > 98 ? 48 : title.length > 62 ? 52 : 60;
   const format = options.format || 'png';
   const photoKind = visual ? 'story' : 'headline';
@@ -152,52 +150,49 @@ export async function renderUpdateFlyer(data: FlyerItem, options: UpdateFlyerOpt
         {visual && logo && <div style={{ ...row, position: 'absolute', top: 30, left: 32, padding: '9px 12px', background: 'rgba(250,249,246,0.94)', borderRadius: 18 }}>
           <img src={logo} alt="UniEco Ghana" width={94} height={80} style={{ objectFit: 'contain' }} />
         </div>}
-        {portraits.length > 0 && <div style={{ ...row, position: 'absolute', bottom: 72, left: 100, right: 100, justifyContent: portraits.length === 1 ? 'flex-end' : 'space-between' }}>
+        {portraits.length > 0 && <div style={{ ...row, position: 'absolute', bottom: 145, left: 100, right: 100, justifyContent: portraits.length === 1 ? 'flex-end' : 'space-between' }}>
           {portraits.map((portrait) =>
             <div key={portrait.name} style={{ ...row, flexShrink: 0, width: 272, height: 272, borderRadius: 136, overflow: 'hidden', border: '10px solid #fff', background: '#fff' }}>
               <img src={portrait.src} alt={portrait.name} width={252} height={252} style={{ objectFit: 'cover' }} />
             </div>
           )}
         </div>}
-        <div style={{ ...row, position: 'absolute', bottom: 0, width: '100%', height: 52, alignItems: 'center', justifyContent: 'flex-end', padding: '0 72px' }}>
-          {data.published_at && Number.isFinite(Date.parse(data.published_at)) &&
-            <span style={{ padding: '4px 11px', background: '#fff', color: newsRed, fontSize: 19, fontWeight: 700 }}>{updateDate(data.published_at, 'long').toUpperCase()}</span>}
-        </div>
-        <svg aria-hidden="true" width={132} height={108} viewBox="0 0 132 108" style={{ position: 'absolute', left: 48, bottom: -4 }}>
-          <path fill={newsRed} d="M0 0h42v34c0 28-12 49-36 68L0 87c12-11 18-23 18-36H0V0zm58 0h42v34c0 28-12 49-36 68l-6-15c12-11 18-23 18-36H58V0z" />
-        </svg>
       </div>
-      <div style={{ ...col, flex: 1, minHeight: 0, position: 'relative', width: '100%', padding: '40px 72px 28px', background: '#faf9f6' }}>
+      <div style={{ ...col, flex: 1, minHeight: 0, position: 'relative', width: 984, margin: '-94px 48px 0', padding: '52px 54px 26px', borderRadius: 12, background: '#fff' }}>
         {logo && <div style={{ ...row, position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' }}>
           <img src={logo} alt="" width={460} height={388} style={{ objectFit: 'contain', opacity: 0.055 }} />
         </div>}
-        <div style={{ ...row, alignItems: 'center', marginBottom: 14 }}>
-          <span style={{ padding: '5px 13px', fontSize: 25, fontWeight: 700, color: '#fff', background: newsRed }}>{updateCategory(data.category).toUpperCase()}</span>
+        <div style={{ ...row, alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+          <span style={{ padding: '5px 13px', fontSize: 22, fontWeight: 700, color: '#fff', background: newsRed }}>{updateCategory(data.category).toUpperCase()}</span>
+          {data.published_at && Number.isFinite(Date.parse(data.published_at)) &&
+            <span style={{ padding: '7px 12px', background: '#f4f1ed', color: newsRed, fontSize: 18, fontWeight: 700 }}>{updateDate(data.published_at, 'long').toUpperCase()}</span>}
         </div>
-        <span style={{ fontSize: titleSize, fontWeight: 700, lineHeight: 1.14, letterSpacing: -1, wordBreak: 'break-word', flexShrink: 0 }}>{title}</span>
-        {summary && <span style={{ marginTop: 22, fontSize: summary.length > 245 ? 27 : 32, color: '#444444', lineHeight: 1.3, wordBreak: 'break-word', flexShrink: 0 }}>{summary}</span>}
-        <div style={{ ...col, alignItems: 'flex-end', justifyContent: 'flex-end', flexGrow: 1, width: '100%', minHeight: 88, marginTop: 12, gap: 4, textAlign: 'right' }}>
-            {portraitNames && <span style={{ fontSize: 18, color: newsInk }}>Pictured: {portraitNames}</span>}
+        <svg aria-hidden="true" width={80} height={54} viewBox="0 0 132 108" style={{ position: 'absolute', top: -39, left: 30 }}>
+          <path fill={newsRed} d="M0 0h42v34c0 28-12 49-36 68L0 87c12-11 18-23 18-36H0V0zm58 0h42v34c0 28-12 49-36 68l-6-15c12-11 18-23 18-36H58V0z" />
+        </svg>
+        <span style={{ fontSize: titleSize, fontWeight: 700, lineHeight: 1.12, letterSpacing: -1, wordBreak: 'break-word', flexShrink: 0 }}>{title}</span>
+        {summary && <span style={{ marginTop: 13, fontSize: summary.length > 245 ? 27 : 30, color: '#383838', lineHeight: 1.2, wordBreak: 'break-word', flexShrink: 0 }}>{summary}</span>}
+        <div style={{ ...col, alignItems: 'flex-end', justifyContent: 'flex-end', flexGrow: 1, width: '100%', minHeight: 54, marginTop: 8, gap: 4, textAlign: 'right' }}>
             <span style={{ color: newsRed, fontSize: 25, fontWeight: 700 }}>UniEco Ghana News Desk</span>
         </div>
       </div>
-      <div style={{ ...col, width: '100%', flexShrink: 0, background: '#e5e5e3', borderTop: '2px solid #c8c8c5', padding: '10px 62px 12px', gap: 5 }}>
+      <div style={{ ...col, width: '100%', flexShrink: 0, background: '#111512', borderTop: '2px solid #c8c8c5', padding: '9px 48px 11px', gap: 5 }}>
         <div style={{ ...row, justifyContent: 'space-between', alignItems: 'center', gap: 14 }}>
-          <span style={{ ...row, alignItems: 'center', gap: 7, fontSize: 17, color: newsInk, fontWeight: 700 }}>
-            <svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.25" fill="none" stroke="#242323" strokeWidth="1.8"/><path d="M2.9 12h18.2M12 2.8c2.45 2.55 3.7 5.62 3.7 9.2s-1.25 6.65-3.7 9.2c-2.45-2.55-3.7-5.62-3.7-9.2S9.55 5.35 12 2.8z" fill="none" stroke="#242323" strokeWidth="1.55"/></svg>
+          <span style={{ ...row, alignItems: 'center', gap: 7, fontSize: 17, color: '#fff', fontWeight: 700 }}>
+            <svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.25" fill="none" stroke="#fff" strokeWidth="1.8"/><path d="M2.9 12h18.2M12 2.8c2.45 2.55 3.7 5.62 3.7 9.2s-1.25 6.65-3.7 9.2c-2.45-2.55-3.7-5.62-3.7-9.2S9.55 5.35 12 2.8z" fill="none" stroke="#fff" strokeWidth="1.55"/></svg>
             {options.draft ? 'UNIECO GHANA · MANAGEMENT PREVIEW' : 'uniecoghana.com'}
           </span>
-          <div style={{ ...row, alignItems: 'center', gap: 9, color: '#242323' }}>
-            <svg aria-hidden="true" width={19} height={19} viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="#242323" strokeWidth="2.5"/><circle cx="12" cy="12" r="4" fill="none" stroke="#242323" strokeWidth="2.2"/><circle cx="18" cy="6.5" r="1.4" fill="#242323"/></svg>
-            <svg aria-hidden="true" width={17} height={19} viewBox="0 0 24 24"><path fill="#242323" d="M14.2 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5h1.7V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H8v3.1h2.8v8z"/></svg>
-            <svg aria-hidden="true" width={19} height={19} viewBox="0 0 24 24"><path fill="#242323" d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-7.4L5.5 22H2.3l7.3-8.4L1.8 2h6.5l4.4 6.8zm-1.1 17.9h1.7L7.3 4H5.5z"/></svg>
-            <svg aria-label="TikTok" width={20} height={20} viewBox="0 0 24 24"><path fill="#242323" d="M14 2h3c.4 3 2 4.5 5 5v3c-2 0-3.5-.7-5-1.7V16a7 7 0 1 1-7-7v3.3a3.7 3.7 0 1 0 4 3.7z"/></svg>
-            <svg aria-label="LinkedIn" width={20} height={20} viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="3" fill="#242323"/><circle cx="7" cy="7" r="1.5" fill="white"/><path fill="white" d="M5.7 10h2.6v9H5.7zm4.5 0h2.6v1.3c1.7-2.5 6.2-2.2 6.2 2.4V19h-2.7v-5c0-2.6-3.4-2.6-3.4.1V19h-2.7z"/></svg>
-            <svg aria-label="WhatsApp" width={21} height={21} viewBox="0 0 24 24"><path fill="none" stroke="#242323" strokeWidth="1.9" d="M3 21l1.4-5A9 9 0 1 1 8 20z"/><path fill="#242323" d="M8 6.8c-.6 0-1.5.9-1.5 2.2 0 3.1 4.8 8.1 8.4 8.1 1.4 0 2.4-.9 2.5-2.3l-2.9-1.4-1.1 1.3c-1.9-.8-3.2-2-4-3.8l1-1.2-1.2-2.9z"/></svg>
+          <div style={{ ...row, alignItems: 'center', gap: 9, color: '#fff' }}>
+            <svg aria-label="Instagram" width={19} height={19} viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="#fff" strokeWidth="2.5"/><circle cx="12" cy="12" r="4" fill="none" stroke="#fff" strokeWidth="2.2"/><circle cx="18" cy="6.5" r="1.4" fill="#fff"/></svg>
+            <svg aria-label="Facebook" width={17} height={19} viewBox="0 0 24 24"><path fill="#fff" d="M14.2 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5h1.7V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H8v3.1h2.8v8z"/></svg>
+            <svg aria-label="X" width={19} height={19} viewBox="0 0 24 24"><path fill="#fff" d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-7.4L5.5 22H2.3l7.3-8.4L1.8 2h6.5l4.4 6.8zm-1.1 17.9h1.7L7.3 4H5.5z"/></svg>
+            <svg aria-label="TikTok" width={20} height={20} viewBox="0 0 24 24"><path fill="#fff" d="M14 2h3c.4 3 2 4.5 5 5v3c-2 0-3.5-.7-5-1.7V16a7 7 0 1 1-7-7v3.3a3.7 3.7 0 1 0 4 3.7z"/></svg>
+            <svg aria-label="LinkedIn" width={20} height={20} viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="3" fill="#fff"/><circle cx="7" cy="7" r="1.5" fill="#111512"/><path fill="#111512" d="M5.7 10h2.6v9H5.7zm4.5 0h2.6v1.3c1.7-2.5 6.2-2.2 6.2 2.4V19h-2.7v-5c0-2.6-3.4-2.6-3.4.1V19h-2.7z"/></svg>
+            <svg aria-label="WhatsApp" width={21} height={21} viewBox="0 0 24 24"><path fill="none" stroke="#fff" strokeWidth="1.9" d="M3 21l1.4-5A9 9 0 1 1 8 20z"/><path fill="#fff" d="M8 6.8c-.6 0-1.5.9-1.5 2.2 0 3.1 4.8 8.1 8.4 8.1 1.4 0 2.4-.9 2.5-2.3l-2.9-1.4-1.1 1.3c-1.9-.8-3.2-2-4-3.8l1-1.2-1.2-2.9z"/></svg>
             <span style={{ fontSize: 18, fontWeight: 700 }}>@uniecoghana</span>
           </div>
         </div>
-        {visual && <span style={{ fontSize: 13, color: '#474747' }}>{photoNote}{visual.background.credit}{portraitCredits ? ' · Portraits: ' + portraitCredits : ''}{requiresCreditLink ? ' · CC BY 4.0 · Full credits on UniEco' : ''}</span>}
+        {visual && requiresCreditLink && <span style={{ fontSize: 12, color: '#f4f4f4' }}>Photo credit: {visual.background.credit}{portraitCredits ? ' · Portraits: ' + portraitCredits : ''} · CC BY 4.0 · Full credits on UniEco</span>}
       </div>
     </div>, { ...updateCardSize, height:visual ? updateCardSize.height : 1000, headers, ...(fonts.length ? { fonts } : {}) },
   );
