@@ -2,7 +2,9 @@ import { PDFDocument, rgb } from "npm:pdf-lib@1.17.1";
 import fontkit from "npm:@pdf-lib/fontkit@1.1.1";
 
 const BRAND_ORIGIN = "https://www.uniecoghana.com";
-const LOGO_URL = `${BRAND_ORIGIN}/official-letterhead/assets/unieco-official-logo.png`;
+// Pre-sized print logo: JPEG embeds directly in both PDFs without decoding
+// and recompressing millions of PNG pixels inside the edge worker.
+const LOGO_URL = `${BRAND_ORIGIN}/official-letterhead/assets/appointment-logo.jpg`;
 const FONT_URL = `${BRAND_ORIGIN}/official-letterhead/assets/Montserrat-Variable.ttf`;
 const PAGE_WIDTH = 595.28;
 const PAGE_HEIGHT = 841.89;
@@ -171,7 +173,7 @@ export async function createUniversityAdminAppointmentAttachments(meta: Appointm
   pdf.setSubject(`Official appointment for ${university}`);
   pdf.setCreator("UniEco Ghana Management");
   const font = await pdf.embedFont(fontBytes, { subset: true });
-  const logo = await pdf.embedPng(logoBytes);
+  const logo = await pdf.embedJpg(logoBytes);
   const signatureImage = await pdf.embedPng(signature);
   const pages: ReturnType<typeof pdf.addPage>[] = [];
   const newPage = () => {
@@ -217,7 +219,7 @@ export async function createUniversityAdminAppointmentAttachments(meta: Appointm
   dutiesPdf.setAuthor("UniEco Ghana");
   dutiesPdf.setSubject("University Administrator duties, performance rules, and conduct");
   const dutiesFont = await dutiesPdf.embedFont(fontBytes, { subset: true });
-  const dutiesLogo = await dutiesPdf.embedPng(logoBytes);
+  const dutiesLogo = await dutiesPdf.embedJpg(logoBytes);
   const dutiesPages: ReturnType<typeof dutiesPdf.addPage>[] = [];
   const addDutiesPage = () => {
     const next = dutiesPdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);

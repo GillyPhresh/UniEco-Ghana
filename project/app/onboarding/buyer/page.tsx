@@ -13,6 +13,7 @@ import { normalizeGhanaPhone, isValidGhanaPhone } from '@/lib/registration/phone
 import { supabase } from '@/lib/supabase/client';
 import { RouteGuard } from '@/lib/auth/route-guard';
 import { withNext } from '@/lib/auth/redirects';
+import { parseRegistrationAccess } from '@/lib/auth/registration-access';
 
 type University = { id: string; name: string; short_name: string; city: string | null };
 
@@ -33,13 +34,28 @@ function BuyerOnboarding() {
   const [error, setError] = useState<string | null>(null);
   const submitLock = useRef(false);
   const finishing = useRef(false);
-  const canFinishBuyer = registrationAccess?.status === 'buyer_setup_required';
+  const [verifiedBuyer, setVerifiedBuyer] = useState(false);
+  const [checkFailed, setCheckFailed] = useState(false);
+  const [checkAttempt, setCheckAttempt] = useState(0);
+  const canFinishBuyer = registrationAccess?.status === 'buyer_setup_required' || verifiedBuyer;
 
   useEffect(() => {
     if (canFinishBuyer || finishing.current) return;
-    const next = new URLSearchParams(window.location.search).get('next');
-    router.replace(withNext('/onboarding', next));
-  }, [canFinishBuyer, router]);
+    // The cached profile can still describe a business account immediately
+    // after switching. Never redirect back to the router on that snapshot.
+    let current = true;
+    setCheckFailed(false);
+    void (async () => {
+      const { data, error } = await supabase.rpc('get_my_registration_access').abortSignal(AbortSignal.timeout(10_000));
+      if (!current) return;
+      const access = !error && parseRegistrationAccess(data);
+      if (!access) { setCheckFailed(true); return; }
+      if (access.status === 'buyer_setup_required') { setVerifiedBuyer(true); return; }
+      const next = new URLSearchParams(window.location.search).get('next');
+      router.replace(withNext('/onboarding', next));
+    })().catch(() => { if (current) setCheckFailed(true); });
+    return () => { current = false; };
+  }, [canFinishBuyer, router, checkAttempt]);
 
   useEffect(() => {
     if (!canFinishBuyer) return;
@@ -91,6 +107,7 @@ function BuyerOnboarding() {
     }
   };
 
+  if (!canFinishBuyer && checkFailed) return <AuthLayout title="Couldn’t check your registration" subtitle="Your registration is saved. Check your connection and try again."><Button onClick={() => setCheckAttempt(n => n + 1)}>Try again</Button></AuthLayout>;
   if (!canFinishBuyer || !user) return <AuthLayout title="Checking your account" showBackLink={false}><Loader2 role="status" aria-label="Checking your account" className="mx-auto animate-spin text-primary" /></AuthLayout>;
 
   return <AuthLayout title="Set up your buyer account" subtitle="Choose your school and enter your phone number. It’s free."

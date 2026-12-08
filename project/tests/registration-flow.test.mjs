@@ -3,6 +3,10 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 const root = new URL('..', import.meta.url);
+test('a stale business profile cannot bounce a new buyer straight back to onboarding', async () => {
+  const buyer = await read('app/onboarding/buyer/page.tsx');
+  assert.match(buyer, /rpc\('get_my_registration_access'\)[^]*?if \(!access\) \{ setCheckFailed\(true\); return; \}[^]*?if \(access.status === 'buyer_setup_required'\) \{ setVerifiedBuyer\(true\); return; \}[^]*?router.replace/);
+});
 test('returning volunteer applicants can authenticate and switch unfinished business setup without signing up twice', async () => {
   const [signup, signin, entry, vendor] = await Promise.all(['app/signup/page.tsx','app/signin/page.tsx','app/onboarding/page.tsx','app/onboarding/vendor/page.tsx'].map(read));
   assert.match(signup, /existingAccount \?[^]*href=\{signInHref\}/);
