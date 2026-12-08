@@ -53,9 +53,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [registrationAccess, setRegistrationAccess] = useState<RegistrationAccess | null>(null);
   const [loading, setLoading] = useState(true);
   const authRevision = useRef(0);
+  const profileRequest = useRef(0);
 
   const loadProfileData = useCallback(async (uid: string) => {
     const revision = authRevision.current;
+    const request = ++profileRequest.current;
     const [profileResult, studentResult, vendorResult, accessResult] = await Promise.all([
       supabase.from('profiles')
         .select('*, university:universities(id, name, short_name, slug)')
@@ -71,7 +73,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .maybeSingle(),
       supabase.rpc('get_my_registration_access').abortSignal(AbortSignal.timeout(8_000)),
     ]);
-    if (authRevision.current !== revision) return;
+    if (authRevision.current !== revision || profileRequest.current !== request) return;
     setProfile(profileResult.data as Profile | null);
     setStudentProfile(studentResult.data as StudentProfile | null);
     setVendorProfile(vendorResult.data as VendorProfile | null);

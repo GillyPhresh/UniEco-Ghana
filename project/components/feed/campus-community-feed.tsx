@@ -237,7 +237,8 @@ function FeedSkeleton() {
 
 export function CampusCommunityFeed() {
   const { installed, installBusy, installApp } = useInstallPrompt();
-  const { user, loading: authLoading, registrationAccess } = useAuth();
+  const { user, loading: authLoading, registrationAccess, refreshProfile } = useAuth();
+  const [checkingAccess,setCheckingAccess] = useState(false);
   const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [socialByPost, setSocialByPost] = useState<Record<string, CommunitySocialState>>({});
   const [loading, setLoading] = useState(true);
@@ -708,6 +709,15 @@ export function CampusCommunityFeed() {
             {showPostEntry && <button type="button" onClick={openComposer} aria-label="Create a campus post" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><SquarePlus aria-hidden="true" size={21}/>Create post</button>}
           </div>
           {!clips && !authLoading && user && <CampusStories key={user.id} userId={user.id} canPost={canPost} avatar={getPublicAvatarUrl(user.profile?.avatar_url)} />}
+          {!authLoading && user && !canPost && (!registrationAccess || ['external_vendor','student_vendor','university_admin'].includes(user.role)) &&
+            <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border px-3 py-2 text-sm">
+              <span>{!registrationAccess ? 'Posting access could not be loaded.' : 'Posting is not enabled for this account yet.'}</span>
+              <button type="button" disabled={checkingAccess} className="min-h-11 px-2 font-semibold text-primary" onClick={async()=>{
+                setCheckingAccess(true);
+                try { await refreshProfile(); } catch { toast.error('Could not check access. Please try again.'); }
+                finally { setCheckingAccess(false); }
+              }}>{checkingAccess ? 'Checking…' : 'Check posting access'}</button>
+            </div>}
           {clips && <h2 className="px-3 py-2 text-xl font-bold">Campus clips</h2>}
           <header className="hidden items-center justify-between gap-3 border-b border-border px-4 py-3 lg:flex">
             <h2 className="text-lg font-bold">Campus posts</h2>
