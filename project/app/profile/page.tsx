@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { RouteGuard } from '@/lib/auth/route-guard';
 import { useAuth } from '@/lib/auth/auth-context';
+import { AccountReferrals } from '@/components/referrals/account-referrals';
 import { SELLER_UPGRADE_PATH } from '@/lib/auth/registration-access';
 import { supabase } from '@/lib/supabase/client';
 import { SiteHeader } from '@/components/layout/site-header';
@@ -342,6 +343,8 @@ function ProfileContent() {
           </div>
         )}
 
+        {user && (registrationAccess?.can_student_referral || registrationAccess?.can_vendor_referral || user.role === 'university_admin') &&
+          <AccountReferrals key={user.id} userId={user.id} student={Boolean(registrationAccess?.can_student_referral)} business={Boolean(registrationAccess?.can_vendor_referral)} admin={user.role === 'university_admin'} />}
         {registrationAccess?.buyer_restricted && <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4">
           <div><p className="text-sm font-semibold">Free buyer account</p><p className="mt-1 text-sm text-muted-foreground">Upgrade when you’re ready to sell, post or share a referral link.</p></div>
           <Button asChild variant="outline" className="min-h-11"><Link href={SELLER_UPGRADE_PATH}>{registrationAccess.seller_upgrade_started ? 'Resume seller setup' : 'Upgrade to seller'}</Link></Button>
