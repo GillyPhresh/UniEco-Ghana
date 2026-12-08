@@ -179,13 +179,13 @@ function FeedVideo({ post, source, active, preload, resolving, requestPlayback, 
 }) {
   const slot = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const ownPlayer = useRef<HTMLVideoElement | null>(null);
   const { player, muted, setMuted, paused, setPaused } = useFeedPlayback();
   const [playing, setPlaying] = useState(false);
   const [buffering, setBuffering] = useState(false);
   const [showBuffering, setShowBuffering] = useState(false);
   const [failed, setFailed] = useState(false);
   const [manual, setManual] = useState(false);
-  const [loadedOnce, setLoadedOnce] = useState(false);
   const [prepared, setPrepared] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
   const attemptedPreparation = useRef(false);
@@ -197,8 +197,11 @@ function FeedVideo({ post, source, active, preload, resolving, requestPlayback, 
   const policy = useRef({ active, conserve, manual });
   policy.current = { active, conserve, manual };
   const mediaUrl = prepared || source;
-  const shouldAttach = loadedOnce || manual || (!conserve && (active || preload));
-  const preloadMode = active && (!conserve || manual) ? 'auto' : preload && !conserve ? 'metadata' : 'none';
+  // Keep the warmed element mounted across preload -> active. Only the
+  // current and next clip may load; offscreen clips release their decoder.
+  const authorized = active && !muted && player.current !== ownPlayer.current ? player.current : null;
+  const reservedForSound = !active && !muted && ownPlayer.current !== null && player.current === ownPlayer.current;
+  const shouldAttach = active ? !conserve || manual : preload && !conserve && !paused && !reservedForSound;
 
   useEffect(() => {
     live.current = true;
@@ -213,18 +216,18 @@ function FeedVideo({ post, source, active, preload, resolving, requestPlayback, 
   }, [buffering, active]);
 
   useEffect(() => {
-    if (!active || !slot.current || !mediaUrl || !shouldAttach) return;
-    // Keep the gesture-authorised media element when moving to the next post.
-    const video = player.current ?? (player.current = document.createElement('video'));
+    if (!slot.current || !mediaUrl || !shouldAttach) return;
+    const video = authorized ?? (ownPlayer.current = document.createElement('video'));
     const host = slot.current;
     host.appendChild(video);
     videoRef.current = video;
     video.playsInline = true;
     video.loop = true;
     video.disablePictureInPicture = true;
+    video.muted = true;
+    video.preload = 'auto';
     video.className = 'campus-feed-video absolute inset-0 h-full w-full object-cover';
     video.setAttribute('aria-label', 'Video shared by ' + post.author_name);
-    video.onloadedmetadata = () => setLoadedOnce(true);
     video.onloadeddata = () => { setFailed(false); setBuffering(false); };
     video.onplaying = () => { retryCount.current = 0; setPlaying(true); setBuffering(false); };
     video.onpause = () => setPlaying(false);
@@ -235,7 +238,7 @@ function FeedVideo({ post, source, active, preload, resolving, requestPlayback, 
       window.clearTimeout(retryTimer.current);
       videoRef.current = null;
       if (video.parentNode === host) {
-        video.onloadedmetadata = video.onloadeddata = video.onplaying = video.onpause = video.onwaiting = video.onerror = null;
+        video.onloadeddata = video.onplaying = video.onpause = video.onwaiting = video.onerror = null;
         video.pause();
         video.removeAttribute('src');
         video.load();
@@ -243,12 +246,14 @@ function FeedVideo({ post, source, active, preload, resolving, requestPlayback, 
       }
       setPlaying(false); setBuffering(false);
     };
-  }, [active, mediaUrl, player, post.author_name, shouldAttach]);
+  }, [authorized, mediaUrl, post.author_name, shouldAttach]);
 
   useEffect(() => {
     const video = videoRef.current;
     manualPause.current = paused;
-    if (!video || !active || !mediaUrl || failed || preparing || (conserve && !manual)) return;
+    if (!video) return;
+    if (!active) { video.pause(); return; }
+    if (!mediaUrl || failed || preparing || (conserve && !manual)) return;
     video.muted = muted;
     if (paused) { video.pause(); return; }
     if (video.error && video.getAttribute('src')) video.load();
@@ -259,7 +264,7 @@ function FeedVideo({ post, source, active, preload, resolving, requestPlayback, 
       if (!video.error) setBuffering(false);
     });
     return () => { cancelled = true; };
-  }, [active, conserve, failed, manual, mediaUrl, muted, paused, preparing, shouldAttach, setMuted]);
+  }, [active, authorized, conserve, failed, manual, mediaUrl, muted, paused, preparing, shouldAttach, setMuted]);
 
   const prepareLegacy = () => {
     if (attemptedPreparation.current) return;
@@ -317,7 +322,7 @@ function FeedVideo({ post, source, active, preload, resolving, requestPlayback, 
   // Claim this slot during the tap, including under data saver. Waiting for
   // a later render can lose the mobile browser's user-gesture permission.
   const claimPlayer = () => {
-    if (!videoRef.current) flushSync(() => { setManual(true); requestPlayback(); });
+    if (!active || !videoRef.current) flushSync(() => { setManual(true); requestPlayback(); });
     return videoRef.current;
   };
 
@@ -333,6 +338,7 @@ function FeedVideo({ post, source, active, preload, resolving, requestPlayback, 
   const toggleMuted = () => {
     const nextMuted = !muted;
     const video = claimPlayer();
+    if (!nextMuted && video) player.current = video;
     setMuted(nextMuted);
     if (!video) return;
     if (!nextMuted && !paused && mediaUrl) {
@@ -356,7 +362,6 @@ function FeedVideo({ post, source, active, preload, resolving, requestPlayback, 
 
   return (
     <div className="campus-video-frame isolate group/video bg-neutral-950">
-      {!active && preload && !conserve && mediaUrl && <video src={mediaUrl} playsInline muted preload={preloadMode} aria-hidden="true" className="campus-feed-video" />}
       <div ref={slot} />
       {mediaUrl && !failed && !preparing && <>
         <button type="button" aria-label={playing ? 'Pause video' : 'Play video'} onClick={togglePlayback}

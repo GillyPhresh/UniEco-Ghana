@@ -59,7 +59,7 @@ test('feed video and composer preview use a stable full-bleed rectangle without 
   ]);
   const video = player.slice(player.indexOf('function FeedVideo('));
   assert.match(video, /className="campus-video-frame isolate group\/video bg-neutral-950"/);
-  assert.match(video, /video\.onloadedmetadata = \(\) => setLoadedOnce\(true\)/);
+  assert.match(video, /host\.appendChild\(video\)/);
   assert.doesNotMatch(video, /object-contain|style=\{\{ aspectRatio|setRatio/);
   assert.match(css, /\.campus-video-frame\s*\{[^}]*aspect-ratio:\s*4\s*\/\s*5;[^}]*overflow:\s*hidden;/);
   assert.match(css, /\.campus-video-frame > video\s*\{[^}]*width:\s*100%;[^}]*height:\s*100%;[^}]*object-fit:\s*cover;[^}]*object-position:\s*center;/);
@@ -265,7 +265,10 @@ test('slow connections can use cached feed content and media remains lazy', asyn
   assert.match(feed, /FEED_CACHE_TTL_MS/);
   assert.match(feed, /Showing recent posts/);
   assert.match(feed, /if \(scope !== 'following'\) writeCachedFeed/);
-  assert.match(media, /const preloadMode = active && \(!conserve \|\| manual\) \? 'auto' : preload && !conserve \? 'metadata' : 'none'/);
+  assert.match(media, /preload && !conserve && !paused/);
+  assert.match(media, /video\.preload = 'auto'/);
+  assert.doesNotMatch(media, /!active && preload && !conserve && mediaUrl && <video/);
+  assert.match(media, /\[authorized, mediaUrl, post\.author_name, shouldAttach\]/);
   assert.match(media, /connection\?\.saveData/);
   assert.match(media, /prefers-reduced-motion/);
   assert.match(feed, /Social counts are secondary: don't hold the actual feed hostage/);
