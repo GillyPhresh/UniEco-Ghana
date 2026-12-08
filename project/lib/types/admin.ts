@@ -549,6 +549,7 @@ export const ADMIN_NAV_GROUPS = [
     label: 'Communications & Content',
     items: [
       { label: 'Communication Hub', href: '/admin/communication', icon: 'Bell' },
+      { label: 'Outreach Desk', href: '/admin/outreach', icon: 'Mail' },
       { label: 'Broadcasts', href: '/admin/broadcasts', icon: 'Megaphone' },
       { label: 'Announcements', href: '/admin/announcements', icon: 'Bell' },
       { label: 'Campus Discovery', href: '/admin/campus-discovery', icon: 'Building2' },
