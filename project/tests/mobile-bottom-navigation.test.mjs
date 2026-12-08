@@ -5,6 +5,16 @@ import fs from 'node:fs';
 const read = (path) => fs.readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const navigation = read('components/pwa/mobile-bottom-nav.tsx');
 
+test('every profile settings panel has a mobile-visible named tab', () => {
+  const profile = read('app/profile/page.tsx');
+  const triggers = [...profile.matchAll(/<TabsTrigger value="([^"]+)"[^>]*>([\s\S]*?)<\/TabsTrigger>/g)];
+  assert.deepEqual(triggers.map(match => match[1]).sort(), [...profile.matchAll(/<TabsContent value="([^"]+)"/g)].map(match => match[1]).sort());
+  for (const [, , label] of triggers) {
+    assert.match(label, /<span>[^<]+<\/span>/);
+    assert.doesNotMatch(label, /hidden sm:inline/);
+  }
+});
+
 test('mobile navigation prioritizes campus updates and keeps orders in the marketplace', () => {
   const marketplace = read('app/marketplace/page.tsx');
   assert.match(navigation, /href: '\/updates', label: 'Updates', icon: Newspaper/);

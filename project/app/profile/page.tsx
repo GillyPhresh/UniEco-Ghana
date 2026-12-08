@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { RegistrationOptionPicker, registrationStringOptions } from '@/components/registration/registration-option-picker';
 import { ACADEMIC_DEPARTMENTS, ACADEMIC_FACULTIES, ACADEMIC_PROGRAMMES } from '@/lib/registration/academic-catalog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { ProfilePhotoCrop } from '@/components/profile/profile-photo-crop';
+import dynamic from 'next/dynamic';
 import { MAX_SOURCE_BYTES } from '@/lib/profile/photo-crop';
 import { getPublicAvatarUrl } from '@/lib/storage/avatar-url';
 import { Switch } from '@/components/ui/switch';
@@ -45,6 +45,10 @@ import { ROLE_LABELS } from '@/lib/auth/permissions';
 import { STUDENT_INTERESTS } from '@/lib/types/student';
 import { getStudentPreferences, upsertStudentPreferences, calculateProfileCompletion, updateStudentProfile } from '@/lib/data/student-client';
 import type { StudentPreferences } from '@/lib/types/student';
+
+const ProfilePhotoCrop = dynamic(() => import('@/components/profile/profile-photo-crop').then(m => m.ProfilePhotoCrop), {
+  loading: () => <p role="status" className="text-sm text-muted-foreground">Opening photo editor…</p>,
+});
 
 export default function ProfilePage() {
   return (
@@ -104,7 +108,7 @@ function ProfileContent() {
   const [savingInterests, setSavingInterests] = useState(false);
   const [academicSaved, setAcademicSaved] = useState(false);
   const [interestsSaved, setInterestsSaved] = useState(false);
-  const [profileCompletion, setProfileCompletion] = useState(0);
+  const profileCompletion = calculateProfileCompletion(user?.profile || {}, user?.studentProfile || null, studentPrefs);
 
   // Auth profile data loads asynchronously. Hydrate the controlled fields when
   // it arrives so the nickname input does not stay blank after first render.
@@ -130,18 +134,19 @@ function ProfileContent() {
         graduation_year: user.studentProfile.graduation_year || undefined,
       });
     }
-    (async () => {
+  }, [user?.profile?.notification_settings, user?.studentProfile]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let current = true;
+    void (async () => {
       const prefs = await getStudentPreferences();
+      if (!current) return;
       setStudentPrefs(prefs);
       setSelectedInterests(prefs?.interests || []);
-      const completion = calculateProfileCompletion(
-        user?.profile || {},
-        user?.studentProfile || null,
-        prefs
-      );
-      setProfileCompletion(completion);
     })();
-  }, [user]);
+    return () => { current = false; };
+  }, [user?.id]);
 
   const handleSaveProfile = async () => {
     const nickname = publicNickname.trim();
@@ -278,16 +283,16 @@ function ProfileContent() {
   return (
     <>
       <SiteHeader />
-      <main className="container max-w-4xl py-8 sm:py-12">
+      <main className="container max-w-4xl py-4 sm:py-8">
         {/* Profile header card */}
-        <div className="mb-8 flex flex-col items-start gap-6 rounded-2xl border border-border bg-card p-6 shadow-sm sm:flex-row sm:items-center">
-          <Avatar className="h-20 w-20 border-2 border-primary/20">
+        <div className="mb-4 flex items-center gap-3 rounded-2xl border border-border bg-card p-4 sm:gap-5 sm:p-6">
+          <Avatar className="h-14 w-14 shrink-0 border-2 border-primary/20 sm:h-20 sm:w-20">
             <AvatarImage src={avatarUrl} alt={publicDisplayName(user?.profile)} />
             <AvatarFallback className="bg-primary/10 text-primary text-lg font-semibold">
               {initials}
             </AvatarFallback>
           </Avatar>
-          <div className="flex-1">
+          <div className="min-w-0 flex-1 break-words">
             <h1 className="font-display text-2xl font-bold text-foreground">
               {publicDisplayName(user?.profile)}
             </h1>
@@ -316,14 +321,10 @@ function ProfileContent() {
               )}
             </div>
           </div>
-          <Button variant="outline" onClick={handleSignOut}>
-            <LogOut className="mr-2 h-4 w-4" />
-            Sign out
-          </Button>
         </div>
 
         {/* Profile completion banner */}
-        {profileCompletion < 100 && (
+        {user?.studentProfile && profileCompletion < 100 && (
           <div className="mb-6 flex items-center gap-4 rounded-2xl border border-primary/20 bg-primary/5 p-4">
             <Sparkles className="h-5 w-5 shrink-0 text-primary" />
             <div className="flex-1">
@@ -368,27 +369,28 @@ function ProfileContent() {
         ) : null}
 
         <Tabs defaultValue="profile" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3 sm:grid-cols-5">
+          <TabsList aria-label="Profile settings" className="grid h-auto w-full grid-cols-3 gap-1 rounded-xl sm:grid-cols-6 [&>button]:min-h-11 [&>button]:flex-col [&>button]:px-1 [&>button]:text-xs">
             <TabsTrigger value="profile" className="gap-1.5">
               <User className="h-4 w-4" />
-              <span className="hidden sm:inline">Profile</span>
+              <span>Profile</span>
             </TabsTrigger>
             <TabsTrigger value="academic" className="gap-1.5">
               <GraduationCap className="h-4 w-4" />
-              <span className="hidden sm:inline">Academic</span>
+              <span>Academic</span>
             </TabsTrigger>
             <TabsTrigger value="interests" className="gap-1.5">
               <Heart className="h-4 w-4" />
-              <span className="hidden sm:inline">Interests</span>
+              <span>Interests</span>
             </TabsTrigger>
             <TabsTrigger value="security" className="gap-1.5">
               <Lock className="h-4 w-4" />
-              <span className="hidden sm:inline">Security</span>
+              <span>Security</span>
             </TabsTrigger>
             <TabsTrigger value="notifications" className="gap-1.5">
               <Bell className="h-4 w-4" />
-              <span className="hidden sm:inline">Alerts</span>
+              <span>Alerts</span>
             </TabsTrigger>
+            <TabsTrigger value="account" className="gap-1.5"><ShieldCheck className="h-4 w-4" /><span>Account</span></TabsTrigger>
           </TabsList>
 
           {/* Profile tab */}
@@ -590,6 +592,7 @@ function ProfileContent() {
                       setError(err);
                     } else {
                       setInterestsSaved(true);
+                      setStudentPrefs(p => p ? { ...p, interests: selectedInterests } : p);
                       setTimeout(() => setInterestsSaved(false), 3000);
                     }
                     setSavingInterests(false);
@@ -660,6 +663,7 @@ function ProfileContent() {
           {/* Notifications tab */}
           <TabsContent value="notifications" className="space-y-6">
             <SettingsCard title="Notification preferences" description="Choose how you want to be notified">
+              <Link href="/dashboard/notifications/preferences" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline">Manage device notifications and delivery channels</Link>
               {saved && <StatusBanner success={saved} />}
               <div className="space-y-6">
                 <div>
@@ -767,7 +771,7 @@ function ProfileContent() {
               </div>
             </SettingsCard>
 
-            <SettingsCard title="Danger zone" description="Sign out of your account">
+            <SettingsCard title="Sign out" description="End your session on this device.">
               <Button variant="outline" onClick={handleSignOut}>
                 <LogOut className="mr-2 h-4 w-4" />
                 Sign out

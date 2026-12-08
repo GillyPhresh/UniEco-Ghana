@@ -384,12 +384,13 @@ export async function getNotificationPreferences(): Promise<NotificationPreferen
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('notification_preferences')
     .select('preferences')
     .eq('user_id', user.id)
     .maybeSingle();
 
+  if (error) return null;
   if (!data) {
     // Return defaults
     const defaults: NotificationPreferences = { user_id: user.id };
@@ -410,6 +411,7 @@ export async function updateNotificationPreferences(
 
   // Merge with existing
   const existing = await getNotificationPreferences();
+  if (!existing) return { error: 'Could not load your current preferences. Try again.' };
   const merged = { ...(existing ?? {}), ...prefs };
   // Remove user_id from the stored jsonb
   const { user_id, ...prefsToStore } = merged;

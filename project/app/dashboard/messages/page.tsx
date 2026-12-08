@@ -47,8 +47,11 @@ function inboxTime(dateString: string): string {
   return date === 'Today' ? formatTime(dateString) : date;
 }
 
+const chatTime = new Intl.DateTimeFormat('en-GH', { hour: 'numeric', minute: '2-digit', hour12: true });
+const chatDate = new Intl.DateTimeFormat('en-GH', { weekday: 'short', month: 'short', day: 'numeric' });
 function formatTime(dateString: string): string {
-  return new Date(dateString).toLocaleTimeString('en-GH', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
+  const date = new Date(dateString);
+  return Number.isFinite(date.getTime()) ? chatTime.format(date).toUpperCase() : '';
 }
 
 function formatMessageDate(dateString: string): string {
@@ -58,7 +61,7 @@ function formatMessageDate(dateString: string): string {
   yesterday.setDate(today.getDate() - 1);
   if (date.toDateString() === today.toDateString()) return 'Today';
   if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
-  return date.toLocaleDateString('en-GH', { weekday: 'short', month: 'short', day: 'numeric' });
+  return Number.isFinite(date.getTime()) ? chatDate.format(date) : '';
 }
 
 function conversationPreview(conv: ConversationWithDetails): string {
@@ -416,6 +419,9 @@ function MessagesContent() {
         },
         async (payload) => {
           const newMsg = payload.new as MessageWithMeta;
+          if (activeConversationIdRef.current !== activeConvId) return;
+          const history = messagesEndRef.current?.closest('[data-chat-history]');
+          const followLatest = !history || history.scrollHeight - history.clientHeight - history.scrollTop < 96;
           setMessages((prev) => {
             if (prev.some((m) => m.id === newMsg.id)) return prev;
             const pendingIndex = prev.findIndex((message) =>
@@ -431,13 +437,13 @@ function MessagesContent() {
             }
             return [...prev, newMsg];
           });
+          if (followLatest) requestAnimationFrame(() => {
+            if (activeConversationIdRef.current === activeConvId) messagesEndRef.current?.scrollIntoView({ block: 'nearest' });
+          });
           // Auto-mark as read if we're the recipient
           if (newMsg.recipient_id === user?.id) {
             await markMessagesRead(activeConvId);
           }
-          setTimeout(() => {
-            messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-          }, 50);
         },
       )
       .on(
@@ -466,12 +472,16 @@ function MessagesContent() {
   // database traffic and made the chat feel slower, not faster.
   useEffect(() => {
     let active = true;
+    let refreshing = false;
     const refresh = async () => {
-      if (!active || document.visibilityState === 'hidden') return;
-      const pending: Promise<unknown>[] = [];
-      if (!inboxRealtimeConnected) pending.push(loadConversations(false));
-      if (activeConvId && !activeRealtimeConnected) pending.push(refreshMessages(activeConvId));
-      await Promise.all(pending);
+      if (!active || refreshing || document.visibilityState === 'hidden') return;
+      refreshing = true;
+      try {
+        const pending: Promise<unknown>[] = [];
+        if (!inboxRealtimeConnected) pending.push(loadConversations(false));
+        if (activeConvId && !activeRealtimeConnected) pending.push(refreshMessages(activeConvId));
+        await Promise.all(pending);
+      } finally { refreshing = false; }
     };
     const onReturn = () => { void refresh(); };
     const interval = window.setInterval(refresh, 30000);
@@ -545,11 +555,11 @@ function MessagesContent() {
     setBlocked(isBlocked);
     setMessages(msgs);
     setLoadingMessages(false);
+    requestAnimationFrame(() => {
+      if (requestId === conversationRequestRef.current) messagesEndRef.current?.scrollIntoView({ block: 'nearest' });
+    });
     await markMessagesRead(conv.id);
     setConversations((current) => current.map((item) => item.id === conv.id ? { ...item, unread_count: 0 } : item));
-    setTimeout(() => {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, 100);
   }, [resetRichComposer]);
 
   const backToChats = () => {

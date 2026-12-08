@@ -6,7 +6,6 @@ import { RouteGuard } from '@/lib/auth/route-guard';
 import { SiteHeader } from '@/components/layout/site-header';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { Bell, Mail, Smartphone, MessageCircle, Phone, Save, Check } from 'lucide-react';
@@ -122,6 +121,8 @@ function PreferencesContent() {
           <div className="space-y-4">
             {[1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-32 rounded-xl" />)}
           </div>
+        ) : !prefs ? (
+          <div role="status" className="rounded-xl border p-4 text-sm">Couldn’t load your channel preferences. <Button variant="outline" onClick={loadPrefs}>Try again</Button></div>
         ) : (
           <div className="space-y-4">
             {NOTIFICATION_CATEGORIES_FULL.map((cat) => {
@@ -140,6 +141,10 @@ function PreferencesContent() {
                         return (
                           <button
                             key={channel}
+                            type="button"
+                            disabled={saving}
+                            aria-label={`${cat.label}: ${CHANNEL_LABELS[channel]}`}
+                            aria-pressed={isEnabled}
                             onClick={() => toggleChannel(cat.key, channel)}
                             className={`flex flex-col items-center gap-1.5 rounded-lg border p-3 transition-all ${
                               isEnabled
@@ -151,7 +156,7 @@ function PreferencesContent() {
                             <span className={`text-xs font-medium ${isEnabled ? 'text-foreground' : 'text-muted-foreground'}`}>
                               {CHANNEL_LABELS[channel]}
                             </span>
-                            <Switch checked={isEnabled} className="scale-75" />
+                            <span aria-hidden="true" className="text-xs font-semibold">{isEnabled ? 'On' : 'Off'}</span>
                           </button>
                         );
                       })}
@@ -163,9 +168,10 @@ function PreferencesContent() {
           </div>
         )}
 
-        <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+        {hasChanges && <Button className="mt-4 min-h-11 w-full sm:hidden" onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</Button>}
+        <div className="mt-6 rounded-xl border bg-muted/30 p-4 text-sm text-foreground">
           <p className="font-medium">Privacy note</p>
-          <p className="mt-1 text-amber-800 dark:text-amber-300">
+          <p className="mt-1 text-muted-foreground">
             Your phone number and email are never shared with other users through notifications.
             WhatsApp and SMS messages are sent through approved providers and respect your consent at all times.
             You can change these settings at any time.

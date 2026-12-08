@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Bell, CheckCheck, Trash2, MessageSquare, Calendar, Star, Megaphone,
   ShieldCheck, ShoppingBag, CreditCard, Store, RefreshCw, Settings,
@@ -111,7 +110,7 @@ function NotificationsContent() {
   };
 
   const handleMarkAllRead = async () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+    setNotifications((prev) => prev.map((n) => activeFilter === 'all' || n.category === activeFilter ? { ...n, is_read: true } : n));
     await markAllNotificationsRead(activeFilter === 'all' ? undefined : activeFilter);
     loadData();
   };
@@ -150,11 +149,12 @@ function NotificationsContent() {
               {totalUnread > 0 ? `${totalUnread} unread notification${totalUnread > 1 ? 's' : ''}` : 'You are all caught up'}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto [&>button]:min-h-11 [&>a]:min-h-11">
             <Button
               variant={showUnreadOnly ? 'default' : 'outline'}
               size="sm"
               onClick={() => setShowUnreadOnly(!showUnreadOnly)}
+              aria-pressed={showUnreadOnly}
             >
               <Filter className="mr-1.5 h-4 w-4" />
               Unread only
@@ -175,12 +175,13 @@ function NotificationsContent() {
         </div>
 
         {/* Category tabs */}
-        <div className="mb-5 flex flex-wrap gap-2">
+        <div role="group" aria-label="Notification categories" className="mb-4 flex gap-2 overflow-x-auto pb-2 sm:flex-wrap">
           {categories.map((cat) => (
             <button
               key={cat.key}
               onClick={() => setActiveFilter(cat.key)}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+              aria-pressed={activeFilter === cat.key}
+              className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
                 activeFilter === cat.key
                   ? 'bg-primary text-primary-foreground'
                   : 'bg-muted text-muted-foreground hover:bg-muted/80'
@@ -203,8 +204,7 @@ function NotificationsContent() {
             {[1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-20 rounded-xl" />)}
           </div>
         ) : filtered.length > 0 ? (
-          <ScrollArea className="h-[calc(100vh-340px)]">
-            <div className="space-y-3 pr-4">
+            <div className="space-y-3">
               {filtered.map((n) => {
                 const Icon = TYPE_ICONS[n.type || ''] || Bell;
                 const paymentReminder = n.type === 'registration_payment_required';
@@ -215,7 +215,7 @@ function NotificationsContent() {
                     key={n.id}
                     className={n.is_read ? '' : 'border-primary/30 bg-primary/5'}
                   >
-                    <CardContent className="flex items-start gap-3 p-4">
+                    <CardContent className="flex items-start gap-2 p-3 [overflow-wrap:anywhere] sm:gap-3 sm:p-4">
                       {actionUrl ? (
                         <Link
                           href={actionUrl}
@@ -234,7 +234,7 @@ function NotificationsContent() {
                             <Icon className="h-5 w-5" />
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="flex items-center gap-2">
+                            <span className="flex flex-wrap items-center gap-2">
                               <span className="text-sm font-semibold text-foreground">{n.title}</span>
                               <Badge variant="secondary" className="text-xs">
                                 {NOTIFICATION_CATEGORY_LABELS[n.category] || n.category}
@@ -253,7 +253,7 @@ function NotificationsContent() {
                             <Icon className="h-5 w-5" />
                           </span>
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                               <p className="text-sm font-semibold text-foreground">{n.title}</p>
                               <Badge variant="secondary" className="text-xs">{NOTIFICATION_CATEGORY_LABELS[n.category] || n.category}</Badge>
                             </div>
@@ -262,7 +262,7 @@ function NotificationsContent() {
                           </div>
                         </>
                       )}
-                      <div className="flex items-center gap-1">
+                      <div className="flex shrink-0 flex-col items-center gap-1 sm:flex-row [&>button]:h-11 [&>button]:w-11">
                         {!n.is_read && (
                           <button
                             onClick={() => handleMarkRead(n.id)}
@@ -285,7 +285,6 @@ function NotificationsContent() {
                 );
               })}
             </div>
-          </ScrollArea>
         ) : (
           <EmptyState
             icon={Bell}
