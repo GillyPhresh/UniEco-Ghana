@@ -80,7 +80,7 @@ test('update flyer uses the official transparent logo behind the story copy and 
   const logo = await sharp(readFileSync(new URL('../public/unieco-official-logo.png', import.meta.url))).metadata();
   assert.equal(logo.hasAlpha, true, 'the approved logo remains transparent, without a white image background');
   assert.match(flyerSource, /public', 'unieco-official-logo\.png/);
-  assert.match(flyerSource, /bottom: 30, right: 64/);
+  assert.match(flyerSource, /top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center'/);
   assert.match(flyerSource, /opacity: 0\.055/);
   assert.match(flyerSource, /uniecoghana\.com/);
   assert.match(flyerSource, /@uniecoghana/);

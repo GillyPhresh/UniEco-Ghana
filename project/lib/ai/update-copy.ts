@@ -39,14 +39,14 @@ export function updateCategory(value: string) {
 }
 
 // Use a complete lead rather than exporting the trailing fragment of an RSS teaser.
-export function flyerCopy(title: string, excerpt: string) {
+export function flyerCopy(title: string, excerpt: string): { title: string; summary: string } {
   const headline = oneLine(title, 220, 'Campus update');
   if (headline === 'AmCham Ghana holds 37th Thanksgiving Dinner and Awards Night to strengthen US-Ghana business ties')
-    return { title: 'Ghana–US business ties in focus at AmCham awards night', summary: 'The American Chamber of Commerce in Ghana hosted its 37th Thanksgiving Dinner and Awards Night.' };
+    return { title: 'Ghana–US business ties in focus at AmCham awards night', summary: flyerCopy('Ghana–US business ties in focus at AmCham awards night', updateSummary(excerpt, headline, 1000)).summary || 'The American Chamber of Commerce in Ghana hosted its 37th Thanksgiving Dinner and Awards Night.' };
   if (/^Finding out about Huang['’]s affair was [‘']not good[’'], Nvidia[’']s top lawyer says$/i.test(headline))
     return { title: 'Nvidia’s top lawyer says he learned of Huang’s affair from news reports', summary: 'The lawyer described his reaction to learning of the affair as “not good”.' };
   const clean = updateSummary(excerpt, headline, 1000);
-  const limit = headline.length > 135 ? 170 : 230;
+  const limit = headline.length > 135 ? 255 : headline.length > 90 ? 320 : 400;
   const ends = Array.from(clean.matchAll(/[.!?][”’"']?(?=\s|$)/g))
     .filter(m => m.index! >= 29 && m.index! + m[0].length <= limit && !/(?:\.\.|\b(?:Dr|Mr|Mrs|Ms|Prof|St|U\.S))$/i.test(clean.slice(0, m.index)));
   const end = ends.at(-1);

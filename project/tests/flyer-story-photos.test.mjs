@@ -34,7 +34,7 @@ test('the flyer uses the exact transparent official logo as a restrained story-p
     sharp('public/unieco-official-logo.png').metadata(),
   ]);
   assert.match(renderer, /public', 'unieco-official-logo\.png/);
-  assert.match(renderer, /bottom: 30, right: 64/);
+  assert.match(renderer, /top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center'/);
   assert.match(renderer, /opacity: 0\.055/);
   assert.equal(logo.hasAlpha, true, 'the official PNG retains transparency for watermark use');
 });

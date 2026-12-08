@@ -25,7 +25,7 @@ export type FlyerItem = {
 
 export const flyerSize = { width: 1080, height: 1350 };
 const updateCardSize = { width: 1080, height: 1440 };
-const leadHeight = 720;
+const standardLeadHeight = 720;
 const newsRed = '#a31722';
 const newsInk = '#242323';
 const ink = '#102c24';
@@ -127,6 +127,8 @@ export async function renderUpdateFlyer(data: FlyerItem, options: UpdateFlyerOpt
     : resolveFlyerVisual({...data,licensedOnly:!!options.draft}, data.clearedCredit!==null && (!options.draft || !!data.clearedCredit)), flyerFonts()]);
   const { title, summary } = flyerCopy(data.title, data.excerpt);
   const portraits = visual?.portraits.slice(0, 2) ?? [];
+  // Give the photograph the spare space when the source supplies little usable text.
+  const leadHeight = portraits.length || title.length > 120 || summary.length > 90 ? standardLeadHeight : summary ? 810 : 920;
   const requiresCreditLink = !!visual && [visual.background, ...portraits].some((photo) => photo.attributionRequired);
   const portraitCredits = Array.from(new Set(portraits.map((portrait) => portrait.credit))).join(' / ');
   const photoNote = 'Photo: ';
@@ -147,6 +149,9 @@ export async function renderUpdateFlyer(data: FlyerItem, options: UpdateFlyerOpt
       <div style={{ ...row, height: visual ? leadHeight : 238, width: '100%', position: 'relative', flexShrink: 0, background: '#103d34' }}>
         {visual ? <img src={visual.background.src} alt="" width={1080} height={leadHeight} style={{ position: 'absolute', top: 0, left: 0, objectFit: 'cover' }} /> : <span style={{position:'absolute',left:72,top:67,color:'#fff',fontSize:48,fontWeight:700}}>UniEco Ghana Updates</span>}
         {options.draft && <span style={{ position: 'absolute', right: 72, top: 45, padding: '10px 14px', background: newsRed, color: '#fff', fontWeight: 700, fontSize: 19 }}>DRAFT · NOT PUBLIC</span>}
+        {visual && logo && <div style={{ ...row, position: 'absolute', top: 30, left: 32, padding: '9px 12px', background: 'rgba(250,249,246,0.94)', borderRadius: 18 }}>
+          <img src={logo} alt="UniEco Ghana" width={94} height={80} style={{ objectFit: 'contain' }} />
+        </div>}
         {portraits.length > 0 && <div style={{ ...row, position: 'absolute', bottom: 72, left: 100, right: 100, justifyContent: portraits.length === 1 ? 'flex-end' : 'space-between' }}>
           {portraits.map((portrait) =>
             <div key={portrait.name} style={{ ...row, flexShrink: 0, width: 272, height: 272, borderRadius: 136, overflow: 'hidden', border: '10px solid #fff', background: '#fff' }}>
@@ -163,12 +168,14 @@ export async function renderUpdateFlyer(data: FlyerItem, options: UpdateFlyerOpt
         </svg>
       </div>
       <div style={{ ...col, flex: 1, minHeight: 0, position: 'relative', width: '100%', padding: '40px 72px 28px', background: '#faf9f6' }}>
-        {logo && <img src={logo} alt="" width={382} height={322} style={{ position: 'absolute', bottom: 30, right: 64, objectFit: 'contain', opacity: 0.055 }} />}
+        {logo && <div style={{ ...row, position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' }}>
+          <img src={logo} alt="" width={460} height={388} style={{ objectFit: 'contain', opacity: 0.055 }} />
+        </div>}
         <div style={{ ...row, alignItems: 'center', marginBottom: 14 }}>
           <span style={{ padding: '5px 13px', fontSize: 25, fontWeight: 700, color: '#fff', background: newsRed }}>{updateCategory(data.category).toUpperCase()}</span>
         </div>
         <span style={{ fontSize: titleSize, fontWeight: 700, lineHeight: 1.14, letterSpacing: -1, wordBreak: 'break-word', flexShrink: 0 }}>{title}</span>
-        {summary && <span style={{ marginTop: 22, fontSize: 27, color: '#444444', lineHeight: 1.35, wordBreak: 'break-word', flexShrink: 0 }}>{summary}</span>}
+        {summary && <span style={{ marginTop: 22, fontSize: summary.length > 245 ? 27 : 32, color: '#444444', lineHeight: 1.3, wordBreak: 'break-word', flexShrink: 0 }}>{summary}</span>}
         <div style={{ ...col, alignItems: 'flex-end', justifyContent: 'flex-end', flexGrow: 1, width: '100%', minHeight: 88, marginTop: 12, gap: 4, textAlign: 'right' }}>
             {portraitNames && <span style={{ fontSize: 18, color: newsInk }}>Pictured: {portraitNames}</span>}
             <span style={{ color: newsRed, fontSize: 25, fontWeight: 700 }}>UniEco Ghana News Desk</span>
@@ -184,7 +191,10 @@ export async function renderUpdateFlyer(data: FlyerItem, options: UpdateFlyerOpt
             <svg aria-hidden="true" width={19} height={19} viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="#242323" strokeWidth="2.5"/><circle cx="12" cy="12" r="4" fill="none" stroke="#242323" strokeWidth="2.2"/><circle cx="18" cy="6.5" r="1.4" fill="#242323"/></svg>
             <svg aria-hidden="true" width={17} height={19} viewBox="0 0 24 24"><path fill="#242323" d="M14.2 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5h1.7V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H8v3.1h2.8v8z"/></svg>
             <svg aria-hidden="true" width={19} height={19} viewBox="0 0 24 24"><path fill="#242323" d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-7.4L5.5 22H2.3l7.3-8.4L1.8 2h6.5l4.4 6.8zm-1.1 17.9h1.7L7.3 4H5.5z"/></svg>
-            <span style={{ fontSize: 15, fontWeight: 700 }}>@uniecoghana</span>
+            <svg aria-label="TikTok" width={20} height={20} viewBox="0 0 24 24"><path fill="#242323" d="M14 2h3c.4 3 2 4.5 5 5v3c-2 0-3.5-.7-5-1.7V16a7 7 0 1 1-7-7v3.3a3.7 3.7 0 1 0 4 3.7z"/></svg>
+            <svg aria-label="LinkedIn" width={20} height={20} viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="3" fill="#242323"/><circle cx="7" cy="7" r="1.5" fill="white"/><path fill="white" d="M5.7 10h2.6v9H5.7zm4.5 0h2.6v1.3c1.7-2.5 6.2-2.2 6.2 2.4V19h-2.7v-5c0-2.6-3.4-2.6-3.4.1V19h-2.7z"/></svg>
+            <svg aria-label="WhatsApp" width={21} height={21} viewBox="0 0 24 24"><path fill="none" stroke="#242323" strokeWidth="1.9" d="M3 21l1.4-5A9 9 0 1 1 8 20z"/><path fill="#242323" d="M8 6.8c-.6 0-1.5.9-1.5 2.2 0 3.1 4.8 8.1 8.4 8.1 1.4 0 2.4-.9 2.5-2.3l-2.9-1.4-1.1 1.3c-1.9-.8-3.2-2-4-3.8l1-1.2-1.2-2.9z"/></svg>
+            <span style={{ fontSize: 18, fontWeight: 700 }}>@uniecoghana</span>
           </div>
         </div>
         {visual && <span style={{ fontSize: 13, color: '#474747' }}>{photoNote}{visual.background.credit}{portraitCredits ? ' · Portraits: ' + portraitCredits : ''}{requiresCreditLink ? ' · CC BY 4.0 · Full credits on UniEco' : ''}</span>}

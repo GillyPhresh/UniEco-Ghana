@@ -42,7 +42,7 @@ test('campus updates produce a branded, source-attributed social flyer and story
 test('news flyers place a light watermark behind the copy and use the editorial social footer', () => {
   const flyer = read('lib/ai/flyer.tsx');
   assert.match(flyer, /public', 'unieco-official-logo\.png/);
-  assert.match(flyer, /bottom: 30, right: 64/);
+  assert.match(flyer, /top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center'/);
   assert.match(flyer, /opacity: 0\.055/);
   assert.doesNotMatch(flyer, /width="88" height="88" style=\{\{ objectFit: 'contain', flexShrink: 0 \}\}/);
   assert.doesNotMatch(flyer, /width: 194, height: 194/);
