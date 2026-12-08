@@ -29,15 +29,36 @@ export const signUpSchema = signUpBaseSchema.refine(
 );
 
 export const academicStages = ['Certificate', 'Diploma', 'Higher National Diploma', "Bachelor’s degree", 'Postgraduate diploma', "Master’s degree", 'MPhil', 'PhD / doctorate', 'Professional qualification', 'Other programme'] as const;
+const years = (count: number) => Array.from({ length: count }, (_, index) => `Year ${index + 1}`);
+const studyOptions: Record<typeof academicStages[number], [string, string[]]> = {
+  Certificate: ['Certificate', years(2)],
+  Diploma: ['Diploma', years(3)],
+  'Higher National Diploma': ['HND', years(3)],
+  'Bachelor’s degree': ['Bachelor’s', ['100','200','300','400','500','600'].map(n => 'Level ' + n)],
+  'Postgraduate diploma': ['PGDip', years(2)],
+  'Master’s degree': ['Master’s', years(3)],
+  MPhil: ['MPhil', years(3)],
+  'PhD / doctorate': ['PhD', years(6)],
+  'Professional qualification': ['Professional', ['Foundation','Intermediate','Advanced','Final stage']],
+  'Other programme': ['Other programme', years(6)],
+};
+export function studyLevels(qualification: string) {
+  if (!academicStages.some(q => q === qualification)) return [];
+  const [prefix, options] = studyOptions[qualification as typeof academicStages[number]];
+  return [...options, 'Other stage', 'Completed'].map(label => ({ label, value: prefix + ' · ' + label }));
+}
+export function studyQualification(value: string) {
+  if (value === 'graduate') return 'graduate';
+  return academicStages.find(q => q === value || studyLevels(q).some(option => option.value === value)) ?? '';
+}
+export const completeStudyStage = (value: string) => value === 'graduate' || studyLevels(studyQualification(value)).some(option => option.value === value);
 export const academicStageLabel = (value: string) => value === 'graduate' ? 'Graduate / alumni' : /^\d+$/.test(value) ? `Level ${value}` : value;
 export const studentOnboardingSchema = z.object({
   university_id: z.string().uuid('Select your university'),
   programme: z.string().max(120, 'Programme is too long').optional().or(z.literal('')),
   faculty: z.string().max(120, 'Faculty is too long').optional().or(z.literal('')),
   department: z.string().max(120, 'Department is too long').optional().or(z.literal('')),
-  level: z.enum(['100', '200', '300', '400', '500', '600', 'graduate', ...academicStages], {
-    error: 'Select your level',
-  }),
+  level: z.string().refine(completeStudyStage, 'Choose your qualification and study level'),
   index_number: z.string().max(80, 'Index number seems too long').optional().or(z.literal('')),
   admission_year: z
     .number()

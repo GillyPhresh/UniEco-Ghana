@@ -1,6 +1,25 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { testModules } from './helpers/load-typescript.mjs';
+
+test('registration saves the qualification and its own level within the database limit', () => {
+  const {academicStages, studyLevels, studyQualification, completeStudyStage} = testModules()('lib/validation/index.ts');
+  for (const qualification of academicStages) {
+    assert.equal(studyQualification(qualification), qualification);
+    assert.equal(completeStudyStage(qualification), false);
+    for (const {value} of studyLevels(qualification)) {
+      assert.equal(studyQualification(value), qualification);
+      assert.ok(completeStudyStage(value) && value.length <= 30);
+    }
+  }
+  assert.ok(studyLevels('Diploma').some(x => x.label === 'Year 2'));
+  assert.ok(!studyLevels('Diploma').some(x => x.label === 'Level 200'));
+  assert.equal(completeStudyStage('Diploma · Level 600'), false);
+  assert.equal(completeStudyStage('200'), false);
+  assert.equal(completeStudyStage('graduate'), true);
+  assert.deepEqual(studyLevels('graduate'), []);
+});
 
 const root = new URL('..', import.meta.url);
 test('a stale business profile cannot bounce a new buyer straight back to onboarding', async () => {

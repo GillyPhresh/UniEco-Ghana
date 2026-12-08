@@ -1,5 +1,5 @@
 'use client';
-import { academicStages, academicStageLabel } from '@/lib/validation';
+import { academicStages, academicStageLabel, completeStudyStage, studyLevels, studyQualification } from '@/lib/validation';
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -122,7 +122,7 @@ function StudentOnboarding() {
         admission_year: draft.data.admission_year || new Date().getFullYear(),
         graduation_year: draft.data.graduation_year,
       });
-      setStep(Math.min(Math.max(draft.step, 0), STEPS.length - 1));
+      setStep(Math.min(Math.max(draft.step, 0), completeStudyStage(draft.data.level || '') ? STEPS.length - 1 : 1));
       setDraftRestored(true);
       setDraftReady(true);
       return () => { active = false; };
@@ -150,7 +150,7 @@ function StudentOnboarding() {
           admission_year: student?.admission_year || current.admission_year,
           graduation_year: student?.graduation_year || current.graduation_year,
         }));
-        if (student?.university_id && student.level && isValidGhanaPhone(profile?.phone || '')) setStep(STEPS.length - 1);
+        if (student?.university_id && student.level && isValidGhanaPhone(profile?.phone || '')) setStep(completeStudyStage(student.level) ? STEPS.length - 1 : 1);
         setDraftRestored(true);
       }
     }).catch(() => {
@@ -221,7 +221,8 @@ function StudentOnboarding() {
     }
     if (step === 1) {
       if (!selectedUniversity) return 'Choose a school from the list';
-      if (!form.level) return 'Select your level';
+      if (!studyQualification(form.level)) return 'Choose your qualification';
+      if (!completeStudyStage(form.level)) return 'Choose your study level';
     }
     return null;
   };
@@ -517,30 +518,33 @@ function StudentOnboarding() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="level">Qualification or study stage</Label>
+                  <Label htmlFor="qualification">Qualification</Label>
                   <Select
-                    value={form.level}
-                    onValueChange={(v) => updateForm('level', v)}
+                    value={studyQualification(form.level)}
+                    onValueChange={(v) => updateForm('level', studyLevels(v).find(option => option.label === `Level ${form.level}`)?.value ?? v)}
                   >
-                    <SelectTrigger id="level">
-                      <SelectValue placeholder="Choose your qualification or stage" />
+                    <SelectTrigger id="qualification">
+                      <SelectValue placeholder="Choose your qualification" />
                     </SelectTrigger>
                     <SelectContent>
-                      {['100', '200', '300', '400', '500', '600'].map((lvl) => (
-                        <SelectItem key={lvl} value={lvl}>
-                          Level {lvl}
-                        </SelectItem>
-                      ))}
                       {academicStages.map(stage => <SelectItem key={stage} value={stage}>{stage}</SelectItem>)}
                       <SelectItem value="graduate">Graduate / alumni</SelectItem>
                     </SelectContent>
                   </Select>
+                  {/^[1-6]00$/.test(form.level) && <p className="text-xs text-muted-foreground">Your saved level is {form.level}. Choose your qualification to continue.</p>}
                 </div>
+                {studyLevels(studyQualification(form.level)).length > 0 && <div className="space-y-2">
+                  <Label htmlFor="level">Study level</Label>
+                  <Select value={completeStudyStage(form.level) ? form.level : ''} onValueChange={value => updateForm('level', value)}>
+                    <SelectTrigger id="level"><SelectValue placeholder="Choose your study level" /></SelectTrigger>
+                    <SelectContent>{studyLevels(studyQualification(form.level)).map(({ value, label }) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>}
                 <div className="space-y-2">
                   <Label htmlFor="admission_year">Admission year</Label>
                   <Select value={String(form.admission_year)} onValueChange={(value) => updateForm('admission_year', Number(value))}>
                     <SelectTrigger id="admission_year"><SelectValue placeholder="Choose year" /></SelectTrigger>
-                    <SelectContent className="max-h-64">{Array.from({ length: new Date().getFullYear() + 2 - 1980 }, (_, index) => new Date().getFullYear() + 1 - index).map((year) =>
+                    <SelectContent className="max-h-64">{Array.from({ length: new Date().getFullYear() + 2 - 1950 }, (_, index) => new Date().getFullYear() + 1 - index).map((year) =>
                       <SelectItem key={year} value={String(year)}>{year}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
