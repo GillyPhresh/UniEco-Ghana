@@ -5,6 +5,12 @@ const use=testModules();
 const {parseWire,wires,assembleWire}=use('lib/ai/publisher-wire.ts');
 const {openOpportunities}=use('lib/ai/opportunity-board.ts');
 const now=Date.parse('2026-11-26T12:00:00Z');
+test('business desk prefers a sharp source-owned image over a small embedded thumbnail',()=>{
+  const source=wires.find(w=>w.publisher==='Ghana Business News');
+  const photo='https://www.ghanabusinessnews.com/news';
+  const xml='<rss><channel><item><title>New training for business owners</title><link>'+photo+'/training</link><pubDate>Tue, 8 Dec 2026 08:00:00 GMT</pubDate><description><![CDATA[<img src="'+photo+'/small.jpg" srcset="https://unrelated.com/photo.jpg 1500w, '+photo+'/large.jpg 1080w">]]></description></item></channel></rss>';
+  assert.equal(parseWire(xml,source)[0].thumbnail,photo+'/large.jpg');
+});
 test('RSS links stay on the publisher and double-encoded headlines display as text',()=>{
   const item=(link)=>'<item><title><![CDATA[Ghana&amp;#8217;s winning team]]></title><link>'+link+'</link><pubDate>Thu, 26 Nov 2026 07:00:00 GMT</pubDate><category>Football</category></item>';
   const xml='<rss><channel>'+item('https://3news.com/story/?utm_source=rss')+item('https://untrusted.example.com/stolen')+'</channel></rss>';

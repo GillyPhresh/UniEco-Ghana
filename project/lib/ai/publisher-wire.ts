@@ -15,9 +15,12 @@ export const wires = [
   {publisher:'BBC News',feed:'https://feeds.bbci.co.uk/news/world/africa/rss.xml',hosts:['bbc.co.uk','bbc.com'],desk:'Africa'},
   {publisher:'MyJoyOnline',feed:'https://www.myjoyonline.com/business/feed/',hosts:['myjoyonline.com'],desk:'Business'},
   {publisher:'Opportunities for Africans',feed:'https://www.opportunitiesforafricans.com/feed/',hosts:['opportunitiesforafricans.com'],desk:'Opportunity reports'},
+  {publisher:'Ghana Business News',feed:'https://www.ghanabusinessnews.com/feed/',hosts:['ghanabusinessnews.com'],desk:'Business'},
+  {publisher:'KNUST',feed:'https://www.knust.edu.gh/rss.xml',hosts:['knust.edu.gh'],desk:'Campus'},
 ] as const;
 export type WireItem = {title:string; url:string; published:string; desk:string; publisher:string; thumbnail?:string; summary?:string; section?:Section};
 const feedImageHosts:Record<string,readonly string[]> = {
+  'Ghana Business News':['ghanabusinessnews.com'],'KNUST':['knust.edu.gh'],
   'Opportunities for Africans':['opportunitiesforafricans.com'],
   'BBC Science':['ichef.bbci.co.uk'],'Methodist University Ghana':['mug.edu.gh'], '3News':['media.3news.com','3news.com'], 'BBC News':['ichef.bbci.co.uk'],
   'MyJoyOnline':['myjoyonline.com'], 'Opportunities for Youth':['opportunitiesforyouth.org'], 'DAAD Ghana':['daad-ghana.org'],
@@ -37,7 +40,8 @@ export function parseWire(xml:string,spec:typeof wires[number]): WireItem[] {
       || /^\/(?:tag|category|author|search|feed)(?:\/|$)/i.test(url.pathname))return [];
     if(spec.desk==='Opportunity reports' && !/scholarship|fellowship|internship|apprenticeship|call for applications/i.test(title))return [];
     const tags=spec.desk==='Opportunity reports' ? '' : item.children('category').map((_,e)=>$(e).text()).get().join(' ');
-    const desk=/\b(showbiz|entertainment|music|celebrities)\b/i.test(tags)?'Culture':/\b(sport[s]?|football)\b/i.test(tags)?'Sport':spec.desk;
+    const desk=spec.desk==='Campus' && /\b(bursary|scholarship|internship|fellowship|vacancy)\b/i.test(title)?'Opportunity reports'
+      :/\b(showbiz|entertainment|music|celebrities)\b/i.test(tags)?'Culture':/\b(sport[s]?|football)\b/i.test(tags)?'Sport':spec.desk;
     const pictures=item.children().toArray().filter(n=>n.name==='media:thumbnail' ||
       (n.name==='media:content'||n.name==='enclosure') && (/^image\//i.test($(n).attr('type')||'') || $(n).attr('medium')==='image'))
       .map(n=>({asset:sourceLink($(n).attr('url'),url.href,feedImageHosts[spec.publisher]||[]),width:Number($(n).attr('width'))||0}))
@@ -47,7 +51,11 @@ export function parseWire(xml:string,spec:typeof wires[number]): WireItem[] {
     const embedded=load((item.children('content\\:encoded').first().text() || item.children('description').first().text()).slice(0,32000));
     const inline=embedded('img').toArray().flatMap(node=>{
       const asset=sourceLink(embedded(node).attr('src'),url.href,feedImageHosts[spec.publisher]||[]);
-      return asset && /\.(?:jpe?g|webp|png|avif)$/i.test(asset.pathname) && !/(?:logo|placeholder|avatar|tracking|pixel)/i.test(asset.pathname) ? [asset.href] : [];
+      const candidates=(embedded(node).attr('srcset')||'').split(',').map(entry=>{
+        const match=entry.trim().match(/^(\S+)\s+(\d+)w$/);
+        return match ? {asset:sourceLink(match[1],url.href,feedImageHosts[spec.publisher]||[]),width:Number(match[2])} : null;
+      }).filter(c=>c && c.width<=1600).sort((a,b)=>(b?.width||0)-(a?.width||0));
+      return [...candidates.map(c=>c?.asset),asset].flatMap(a=>a && /\.(?:jpe?g|webp|png|avif)$/i.test(a.pathname) && !/(?:logo|placeholder|avatar|tracking|pixel)/i.test(a.pathname) ? [a.href] : []);
     });
     const thumbnail=pictures[0]?.asset?.href || inline[0];
     snippet('script,style,iframe,figure').remove();

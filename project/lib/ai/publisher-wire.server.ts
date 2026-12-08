@@ -12,7 +12,7 @@ const reads = wires.map(source=>unstable_cache(async()=>{
   if(!doc.indexable) return [];
   const rows=parseWire(doc.bytes.toString('utf8'),source);
   return doc.imagesAllowed===false ? rows.map(row=>({...row,thumbnail:undefined})) : rows;
-},['publisher-headline-wire-v5',source.feed],{revalidate:900}));
+},['publisher-headline-wire-v6',source.feed],{revalidate:900}));
 export async function getPublisherWire(){
   const groups=await Promise.all(reads.map(read=>read().catch(()=>[])));
   const news=assembleWire(groups.map(g=>g.filter(x=>x.desk!=='Opportunity reports')),Date.now(),32);

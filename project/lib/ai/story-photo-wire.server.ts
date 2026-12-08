@@ -1,6 +1,7 @@
 import 'server-only';
 import {dispatchPhoto} from './desk-sections';
 import {lookupPublisherItem} from './publisher-wire.server';
+import {wires} from './publisher-wire';
 import {storyAsset,type PhotoStory} from './story-photo';
 import {publicSourceUrl,publisherHost} from './public-source-url';
 
@@ -11,7 +12,7 @@ export async function withWirePhoto<T extends PhotoStory>(story:T):Promise<T>{
  if(original)return {...story,media_url:original,media_type:'image'};
  if(storyAsset(story)||!story.canonical_url)return story;
  const article=publicSourceUrl(story.canonical_url);
- if(!article||!['3news.com','myjoyonline.com','bbc.com','bbc.co.uk','opportunitiesforyouth.org','daad-ghana.org'].includes(publisherHost(article.hostname)))return story;
+ if(!article||!wires.some(source=>source.hosts.some(host=>host===publisherHost(article.hostname))))return story;
  const row=await lookupPublisherItem(article.href);
  if(!row?.thumbnail)return story;
  const candidate={...story,media_url:row.thumbnail,media_type:'image' as const};

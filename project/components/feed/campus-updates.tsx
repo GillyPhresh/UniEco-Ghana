@@ -163,7 +163,7 @@ export function CampusUpdates({ initialItems,wire,asOf }: { initialItems?: FeedI
         <Link href={briefing} className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 text-xs font-bold text-primary hover:underline sm:text-sm">Updates briefing <ArrowUpRight className="h-4 w-4" /></Link>
       </div>
       <h1 className="newsroom-headline text-[clamp(2rem,5.5vw,4.5rem)] leading-[1.08]">Campus Updates</h1>
-      <p className="mt-2 max-w-xl text-sm leading-5 text-muted-foreground sm:mt-3 sm:text-base sm:leading-6">Campus stories, trusted Ghanaian and global news, and verified scholarship opportunities—with every update linked to its original source.</p>
+      <p className="mt-2 max-w-xl text-sm leading-5 text-muted-foreground sm:mt-3 sm:text-base sm:leading-6">Find a scholarship, catch up on campus, or see what’s changing for businesses across Ghana.</p>
     </header>
     <nav className="flex gap-5 overflow-x-auto border-b border-border [scrollbar-width:none] sm:gap-7" aria-label="News sections">
       {categories.map(([value, label]) => <button key={value} type="button" aria-pressed={category === value} onClick={() => setCategory(value)}

@@ -1,4 +1,5 @@
 import type { WireItem } from '@/lib/ai/publisher-wire';
+import { useState } from 'react';
 import {wireSection} from '@/lib/ai/desk-sections';
 import Link from 'next/link';
 import { briefHref, deskBrief } from '@/lib/ai/news-desk';
@@ -13,30 +14,40 @@ function Preview({url,thumbnail,publisher}:{url:string;thumbnail?:string;publish
   return <Link href={briefHref(url)} prefetch={false} aria-label={'Read the UniEco brief: '+(desk?.title ?? publisher)} className="block">
     {/* Feed thumbnails are displayed as publisher-hosted previews, not as licensed downloads. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={desk?.image||thumbnail||preview} loading="lazy" decoding="async" referrerPolicy="no-referrer" alt={desk?'Police document damage at the shopping centre in Kyiv':'Article preview from '+publisher}
-      className="mt-3 aspect-[2/1] w-full rounded-md object-cover" onError={e=>{const img=e.currentTarget;
+    <img src={desk?.image||thumbnail||preview} loading="lazy" decoding="async" referrerPolicy="no-referrer" alt=""
+      className="aspect-video w-full rounded-lg bg-muted object-cover object-[center_40%]" onError={e=>{const img=e.currentTarget;
         if(thumbnail && img.getAttribute('src')!==preview){img.src=preview;}else{img.parentElement?.setAttribute('hidden','');}}}/>
   </Link>;
 }
 function WireActions({url,title}:{url:string;title:string}){return <CampusUpdateActions id={url} title={title} publisher compact />;}
 export function PublisherDesk({wire,asOf,category,search}:{wire:WireItem[];asOf:number;category:string;search:string}){
+  return <DeskEdition key={category+'|'+search} {...{wire,asOf,category,search}} />;
+}
+function DeskEdition({wire,asOf,category,search}:{wire:WireItem[];asOf:number;category:string;search:string}){
+  const [desk,setDesk]=useState('All');
+  const [limit,setLimit]=useState(6);
   const matches=(text:string)=>text.toLowerCase().includes(search.trim().toLowerCase());
   const results=wire.filter(s=>matches([s.title,s.desk,s.publisher].join(' ')));
   const stories=results.filter(s=>s.desk!=='Opportunity reports' && (category==='all'||wireSection(s)===category));
+  const desks=['All',...Array.from(new Set(stories.map(s=>s.desk)))];
+  const selected=desks.includes(desk)?desk:'All';
+  const visible=stories.filter(s=>selected==='All'||s.desk===selected);
   const opportunityReports=results.filter(s=>s.desk==='Opportunity reports');
   const notices=openOpportunities(asOf).filter(n=>matches([n.title,n.scope,n.issuer,n.detail].join(' ')));
   const links=directories.filter(d=>matches(d.label+' '+d.issuer));
   return <>
     {category!=='opportunities' && (stories.length>0 || (!search && category==='all')) && <section aria-labelledby="press-wire" className="my-5 border-y-2 border-foreground py-4">
-      <p className="newsroom-kicker">Ghana / World / Culture</p>
+      <p className="newsroom-kicker">Campus · Business · World</p>
       <h2 id="press-wire" className="newsroom-headline mt-1 text-3xl">UniEco Ghana News Desk</h2>
       <p className="mt-1 text-sm text-muted-foreground">Read the latest briefs here on UniEco. Times in Ghana.</p>
-      {stories.length>0 ? <ol className="mt-3 grid gap-x-6 sm:grid-cols-2">{stories.map(s=><li key={s.url} className="min-w-0 border-t border-border">
+      {desks.length>2 && <div role="group" aria-label="Filter news desk" className="mt-3 flex flex-wrap gap-2">{desks.map(name=><button key={name} type="button" aria-pressed={selected===name} onClick={()=>{setDesk(name);setLimit(6);}} className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${selected===name?'border-primary bg-primary text-primary-foreground':'border-border bg-background hover:border-primary'}`}>{name}</button>)}</div>}
+      {stories.length>0 ? <ol className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{visible.slice(0,limit).map(s=><li key={s.url} className="min-w-0 rounded-xl border border-border bg-card p-3">
         <Preview url={s.url} thumbnail={s.thumbnail} publisher={s.publisher} />
         <Link href={briefHref(s.url)} prefetch={false} className="block py-3 hover:text-primary">
           <span className="block text-xs text-muted-foreground">{s.desk} · <time dateTime={s.published}>{date.format(new Date(s.published))}</time></span>
           <strong className="mt-1 block leading-snug">{deskBrief(s.url)?.title ?? s.title}</strong>
         </Link><WireActions url={s.url} title={deskBrief(s.url)?.title ?? s.title} /></li>)}</ol> : <p className="mt-3 text-sm">No recent headlines are available. UniEco’s reviewed updates are below.</p>}
+      {visible.length>limit && <button type="button" onClick={()=>setLimit(n=>n+6)} className="mt-4 min-h-11 rounded-lg border border-border px-4 text-sm font-bold hover:border-primary">Show more stories ({visible.length-limit})</button>}
     </section>}
     {(category==='all'||category==='opportunities') && (notices.length+links.length+opportunityReports.length>0) && <section aria-labelledby="opportunity-board" className="my-5 rounded-lg border border-border bg-muted/30 p-4 sm:p-5">
       <p className="newsroom-kicker">Ghana &amp; abroad</p><h2 id="opportunity-board" className="newsroom-headline mt-1 text-2xl">Scholarships &amp; opportunities</h2>
