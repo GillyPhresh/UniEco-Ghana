@@ -26,7 +26,7 @@ test('Home and inbox use the same five destinations and one visible navigation b
   const inbox=read('app/dashboard/messages/page.tsx');
   const {renderToStaticMarkup}=requireForTest('react-dom/server');
   for(const [path,inline,user,expected] of [['/',false,null,'Home'],['/marketplace',false,{},'Shop'],['/campus-mate',false,{},'Campus Mate'],['/updates',false,{},'Updates'],['/dashboard',false,{},'Account'],['/dashboard/messages',true,{},null]]){
-    const use=testModules({'next/navigation':{usePathname:()=>path},'next/link':{__esModule:true,default:'a'},'@/lib/auth/auth-context':{useAuth:()=>({user})}});
+    const use=testModules({'@/lib/storage/avatar-url':{getPublicAvatarUrl:()=>''},'next/navigation':{usePathname:()=>path},'next/link':{__esModule:true,default:'a'},'@/lib/auth/auth-context':{useAuth:()=>({user})}});
     const {MobileBottomNav}=use('components/pwa/mobile-bottom-nav.tsx');
     const markup=renderToStaticMarkup(MobileBottomNav({inbox:inline}));
     const links=[...markup.matchAll(/<a ([^>]+)>([\s\S]*?)<\/a>/g)];

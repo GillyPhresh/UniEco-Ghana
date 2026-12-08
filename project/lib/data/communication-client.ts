@@ -87,7 +87,8 @@ export async function searchMessageContacts(query: string): Promise<MessageRecip
     p_limit: 12,
   });
 
-  return error ? [] : (data || []) as MessageRecipient[];
+  if (error) throw error;
+  return (data || []) as MessageRecipient[];
 }
 
 export async function getConversations(

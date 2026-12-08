@@ -428,7 +428,8 @@ function ProfileContent() {
                   onRestoreFocus={() => photoButton.current?.focus()} />}
 
                 <div className="space-y-2">
-                  <Label htmlFor="publicNickname">Public nickname</Label>
+                  <button type="button" className="block min-h-10 text-sm font-semibold text-primary" onClick={() => {setPublicNickname('');setNameChoice(true);}}>Use my registered name</button>
+                  <Label htmlFor="publicNickname">Public nickname (optional)</Label>
                   <Input id="publicNickname" autoComplete="nickname" minLength={2} maxLength={30} value={publicNickname} onChange={(e) => setPublicNickname(e.target.value)} placeholder="Choose how others see you" />
                   <p className="text-xs text-muted-foreground">A nickname always takes priority on posts, stories, comments, reviews and chats, including older ones.</p>
                   <label className="flex min-h-11 items-center gap-2 text-sm">

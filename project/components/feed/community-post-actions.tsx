@@ -74,6 +74,34 @@ function CommentLine({ comment, children }: { comment: CommunityComment; childre
   );
 }
 
+type OriginalPreview = {author_name:string; author_avatar_url:string|null; caption:string|null; media_type:string; media_path:string|null};
+function RepostPreview({id}:{id:string}) {
+  const [row,setRow]=useState<OriginalPreview|null|undefined>(undefined);
+  useEffect(()=>{
+    let current=true;
+    void (async()=>{
+      try {
+        const {data,error}=await supabase.rpc('get_campus_community_post',{p_post_id:id});
+        if(current)setRow(error ? null : data?.[0] ?? null);
+      } catch {if(current)setRow(null);}
+    })();
+    return ()=>{current=false;};
+  },[id]);
+  const media=row?.media_path && supabase.storage.from('campus-community').getPublicUrl(row.media_path).data.publicUrl;
+  return <section className="mx-3 mb-3 overflow-hidden rounded-xl border border-border/80">
+    <div className="flex items-center gap-2 px-3 pt-3 text-xs font-semibold text-muted-foreground"><Repeat2 size={15}/> Reposted</div>
+    {!row ? <p className="p-3 text-sm text-muted-foreground" role="status">{row===undefined?'Loading original post…':'Original post unavailable.'}</p> :
+    <><Link href={'/?post='+id} className="block space-y-2 p-3">
+      <span className="flex items-center gap-2 font-semibold"><Avatar className="h-7 w-7"><AvatarImage src={getPublicAvatarUrl(row.author_avatar_url)} alt=""/><AvatarFallback>{row.author_name.slice(0,1)}</AvatarFallback></Avatar>{row.author_name}</span>
+      {row.caption && <span className="line-clamp-5 whitespace-pre-wrap break-words text-sm">{row.caption.startsWith('Reposted on UniEco:')?'Shared a post':row.caption}</span>}
+      <span className="text-xs font-semibold text-primary">View original post →</span>
+    </Link>
+    {media && row.media_type==='image' && <Link href={'/?post='+id}><img src={media} alt="Photo from the original post" loading="lazy" className="max-h-[32rem] w-full object-contain"/></Link>}
+    {media && row.media_type==='video' && <video controls playsInline preload="metadata" src={media} className="max-h-[32rem] w-full"/>}
+    </>}
+  </section>;
+}
+
 export function CommunityPostActions({
   postId, authorId, authorName, caption, textOnly, initialState, renderHeader, renderMedia, postDate, onStateChange, onReport, onDelete,
 }: {
@@ -302,7 +330,7 @@ export function CommunityPostActions({
     <>
       {renderHeader(<>{user && !myPost && <button type="button" aria-pressed={state.following_author} disabled={Boolean(busy)} onClick={()=>void toggle('follow')} className="h-11 px-1 text-sm font-semibold"><span className="rounded-lg bg-muted px-3 py-1.5">{state.following_author?'Following':'Follow'}</span></button>}{menu}</>)}
       {shareMode && <PostShareSheet mode={shareMode} postId={postId} canSend={!!user} close={()=>setShareMode(null)} copy={()=>sharePost(true)} external={()=>sharePost()}/>}
-      {repostTarget?<Link href={'/?post='+repostTarget[1]} className="mx-3 mb-2 flex min-h-14 items-center gap-3 rounded-xl border px-4 font-semibold"><Repeat2/> View original post</Link>:textOnly && postCaption && <p className="whitespace-pre-wrap break-words px-4 pb-4 pt-1 text-[15px] leading-relaxed sm:px-5">{postCaption}</p>}
+      {repostTarget?<RepostPreview key={repostTarget[1]+(user?.id??'guest')} id={repostTarget[1]}/>:textOnly && postCaption && <p className="whitespace-pre-wrap break-words px-4 pb-4 pt-1 text-[15px] leading-relaxed sm:px-5">{postCaption}</p>}
       {renderMedia(likeFromPhoto)}
       <div className="px-3 pb-3 sm:pb-4">
         <div className="-mx-1 flex items-center" role="group" aria-label="Post actions">

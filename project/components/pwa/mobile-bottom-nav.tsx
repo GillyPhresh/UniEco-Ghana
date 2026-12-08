@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { Home, MapPinned, Store, Newspaper, User } from 'lucide-react';
 import { useAuth } from '@/lib/auth/auth-context';
 import { cn } from '@/lib/utils';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { getPublicAvatarUrl } from '@/lib/storage/avatar-url';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Home', icon: Home, sections: ['/community'] },
@@ -53,7 +55,10 @@ export function MobileBottomNav({ inbox = false }: { inbox?: boolean } = {}) {
               aria-current={current || undefined}
             >
               <span className={cn('flex h-9 w-10 items-center justify-center transition-colors', isActive ? 'rounded-xl bg-primary/10 text-primary' : 'text-muted-foreground')}>
-                <Icon aria-hidden="true" className="h-[23px] w-[23px]" strokeWidth={isActive ? 2.6 : 1.8} fill={isActive && item.href === '/' ? 'currentColor' : 'none'} />
+                {item.label === 'Account' && user ? <Avatar aria-hidden="true" className={cn('h-7 w-7', isActive && 'ring-2 ring-primary ring-offset-2 ring-offset-background')}>
+                  <AvatarImage src={getPublicAvatarUrl(user.profile?.avatar_url)} alt="" />
+                  <AvatarFallback className="bg-muted text-xs font-bold">{user.profile?.full_name?.trim().slice(0,1).toUpperCase() || <User size={16}/>}</AvatarFallback>
+                </Avatar> : <Icon aria-hidden="true" className="h-[23px] w-[23px]" strokeWidth={isActive ? 2.6 : 1.8} fill={isActive && item.href === '/' ? 'currentColor' : 'none'} />}
               </span>
               <span className="whitespace-nowrap text-[10px] font-medium leading-none">{item.label}</span>
             </Link>

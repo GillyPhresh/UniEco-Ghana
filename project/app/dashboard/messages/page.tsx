@@ -196,6 +196,7 @@ function MessagesContent() {
   const [recipientQuery, setRecipientQuery] = useState('');
   const [recipientResults, setRecipientResults] = useState<MessageRecipient[]>([]);
   const [recipientSearching, setRecipientSearching] = useState(false);
+  const [recipientError, setRecipientError] = useState(false);
   const [reportReason, setReportReason] = useState('');
   const [reportDescription, setReportDescription] = useState('');
   const [sending, setSending] = useState(false);
@@ -849,6 +850,9 @@ function MessagesContent() {
   useEffect(() => {
     const query = recipientQuery.trim();
     const requestId = ++recipientSearchRequestRef.current;
+    setRecipientError(false);
+    setRecipientResults([]);
+    setRecipientSearching(query.length >= 2);
     if (query.length < 2) {
       setRecipientResults([]);
       setRecipientSearching(false);
@@ -857,10 +861,15 @@ function MessagesContent() {
 
     const timer = window.setTimeout(async () => {
       setRecipientSearching(true);
-      const results = await searchMessageContacts(query);
-      if (requestId !== recipientSearchRequestRef.current) return;
-      setRecipientResults(results);
-      setRecipientSearching(false);
+      try {
+        const results = await searchMessageContacts(query);
+        if (requestId !== recipientSearchRequestRef.current) return;
+        setRecipientResults(results);
+      } catch {
+        if (requestId === recipientSearchRequestRef.current) setRecipientError(true);
+      } finally {
+        if (requestId === recipientSearchRequestRef.current) setRecipientSearching(false);
+      }
     }, 250);
 
     return () => window.clearTimeout(timer);
@@ -948,11 +957,12 @@ function MessagesContent() {
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search"
+                    placeholder="Search your chats"
                     aria-label="Search conversations"
                     className="h-10 rounded-xl border-0 bg-muted pl-9 text-base shadow-none"
                   />
                 </div>
+                {searchQuery.trim().length >= 2 && <button type="button" onClick={() => {setRecipientQuery(searchQuery.trim());setShowNewMessage(true);}} className="flex min-h-11 items-center gap-2 text-sm font-semibold text-primary"><Search size={16}/>Find people and businesses on UniEco</button>}
                 {chatFilter !== 'archived' && <div className="mt-2 flex gap-2 overflow-x-auto [scrollbar-width:none]" aria-label="Filter chats">
                   {([{ key: 'all', label: 'All' }, { key: 'unread', label: unreadChats ? `Unread ${unreadChats}` : 'Unread' }, { key: 'favourites', label: 'Favourites' }] as const).map(item => (
                     <button key={item.key} type="button" onClick={() => setChatFilter(item.key)} aria-pressed={chatFilter === item.key}
@@ -1206,13 +1216,14 @@ function MessagesContent() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Start a new chat</DialogTitle>
-            <DialogDescription>Search any registered student or business by name. Email addresses are never shown.</DialogDescription>
+            <DialogDescription>Enter at least two letters of a person’s public name or a shop’s business name.</DialogDescription>
           </DialogHeader>
-          <Input value={recipientQuery} onChange={(event) => setRecipientQuery(event.target.value)} placeholder="Search by name" autoFocus />
+          <Input aria-label="Find a person or business" value={recipientQuery} onChange={(event) => setRecipientQuery(event.target.value)} placeholder="Person, vendor or business name" autoFocus />
           <div className="max-h-64 space-y-1 overflow-y-auto">
             {recipientSearching && <p className="p-2 text-sm text-muted-foreground">Searching…</p>}
-            {!recipientSearching && recipientQuery.trim().length >= 2 && recipientResults.length === 0 && (
-              <p className="p-2 text-sm text-muted-foreground">No registered student or business matched that name.</p>
+            {recipientError && <p role="alert">Search is unavailable. Please try again in a moment.</p>}
+            {!recipientError && !recipientSearching && recipientQuery.trim().length >= 2 && recipientResults.length === 0 && (
+              <p className="p-2 text-sm text-muted-foreground">No matches. Try a shorter name or the shop’s trading name.</p>
             )}
             {recipientResults.map((recipient) => (
               <button key={recipient.id} onClick={() => startConversation(recipient)} className="flex w-full items-center gap-3 rounded-xl p-3 text-left hover:bg-muted">
