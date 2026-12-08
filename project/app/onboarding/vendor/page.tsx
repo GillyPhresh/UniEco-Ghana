@@ -430,6 +430,7 @@ function VendorOnboarding() {
       onBackClick={handleSignOut}
     >
       <div className="space-y-6">
+        {!isStudent && <a className="block py-2 text-sm font-semibold text-primary underline" href={withNext('/onboarding', '/university-admin/apply')}>Looking for the university administrator volunteer opportunity? Apply for free.</a>}
         {draftRestored && (
           <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-300/70 bg-emerald-50 p-3 text-sm text-emerald-950">
             <span><strong>Welcome back.</strong> Your unfinished business registration has been restored.</span>

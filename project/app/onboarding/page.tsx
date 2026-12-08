@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 export default function OnboardingPage() {
   const { user, loading, signOut } = useAuth();
   const router = useRouter();
-  const [state, setState] = useState<'checking' | 'choose' | 'error' | 'unavailable'>('checking');
+  const [state, setState] = useState<'checking' | 'choose' | 'volunteer' | 'error' | 'unavailable'>('checking');
   const [choosing, setChoosing] = useState(false);
   const [choiceError, setChoiceError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -53,6 +53,11 @@ export default function OnboardingPage() {
       if (!active) return;
       const access = !error ? parseRegistrationAccess(data) : null;
       if (!access) { setState('error'); return; }
+      if (requestedPath === '/university-admin/apply' && !access.allowed &&
+          (access.status === 'choice_required' || access.registration_path === '/onboarding/vendor' || access.registration_path === '/onboarding/student')) {
+        setState('volunteer');
+        return;
+      }
       if (access.status === 'choice_required') { setState('choose'); return; }
       if (!access.allowed && !access.registration_path) { setState('unavailable'); return; }
       if (access.allowed) {
@@ -86,6 +91,10 @@ export default function OnboardingPage() {
     }
   }
 
+  if (state === 'volunteer') return <AuthLayout title="Continue your volunteer application" subtitle="Use your existing account. No business registration or payment is needed to apply.">
+    <Button className="min-h-12 w-full" disabled={choosing} onClick={() => void choose('buyer')}>{choosing ? 'Saving…' : 'Switch to free student setup'}</Button>
+    {choiceError && <p role="alert" className="mt-3 text-sm">We couldn’t switch this registration. <Link className="underline" href="/university-admin/apply">View openings with your existing account</Link> or contact support@uniecoghana.com.</p>}
+  </AuthLayout>;
   if (issue) return <AuthLayout title={issue.locked ? 'This Google account already has a registration' : 'Your choice wasn’t saved'}>
     <p className="mb-4 text-sm">{issue.locked ? 'Continue with its existing registration, or choose a different Google account for your new registration.' : 'Try Google again to continue with your selected account type.'}</p>
     <Button asChild className="min-h-11 w-full"><a href={'/auth/google-production?' + new URLSearchParams({intent: issue.intent, next: withNext('/onboarding', issue.next)})}>Choose Google account</a></Button>

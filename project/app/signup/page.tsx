@@ -31,7 +31,7 @@ import {
 type SignUpFormData = z.infer<typeof signUpSchema>;
 
 export default function SignUpPage() {
-  const { signUp, signInWithGoogle } = useAuth();
+  const { user, signUp, signInWithGoogle } = useAuth();
   const router = useRouter();
   const [accountType, setAccountType] = useState<RegistrationIntent | null>(null);
   const [institutionInvite, setInstitutionInvite] = useState(false);
@@ -41,6 +41,9 @@ export default function SignUpPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const volunteer = accountType === 'buyer' && requestedNext === '/university-admin/apply';
+  const signInHref = withNext('/signin', requestedNext);
+  const existingAccount = !!authError && /already (?:registered|exists)|user_already_exists/i.test(authError);
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
@@ -69,6 +72,10 @@ export default function SignUpPage() {
     const url = new URL(window.location.href);
     if (value) url.searchParams.set('intent', value);
     else url.searchParams.delete('intent');
+    if (volunteer && value !== 'buyer') {
+      url.searchParams.delete('next');
+      setRequestedNext('/');
+    }
     // An invitation for one lane must not be consumed by a different lane.
     if (accountType && accountType !== value) {
       url.searchParams.delete('invite');
@@ -121,12 +128,16 @@ export default function SignUpPage() {
     setAuthError(null);
     const next = signupDestination();
     setGoogleLoading(true);
-    const { error } = await signInWithGoogle({ intent: institutionInvite ? undefined : accountType ?? undefined, next });
+    const { error } = await signInWithGoogle({ intent: institutionInvite || volunteer ? undefined : accountType ?? undefined, next });
     if (error) {
       setAuthError(error);
       setGoogleLoading(false);
     }
   };
+
+  if (user && volunteer) return <AuthLayout title="University administrator volunteer application" subtitle="Continue with your signed-in account. Applying is free.">
+    <Button asChild className="min-h-12 w-full"><Link href={withNext('/onboarding', requestedNext)}>Continue to application</Link></Button>
+  </AuthLayout>;
 
   if (confirmationDestination !== null) {
     return <AuthLayout title="Check your email" subtitle="If a confirmation link was sent, open it first. Then sign in to finish setup.">
@@ -144,7 +155,9 @@ export default function SignUpPage() {
         {authError && (
           <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{authError}</span>
+            {existingAccount ? <div>Already started registration? Use the same account to continue.
+              <Link className="block py-2 font-semibold text-primary underline" href={signInHref}>{volunteer ? 'Sign in to continue your volunteer application' : 'Sign in to continue'}</Link>
+            </div> : <span>{authError}</span>}
           </div>
         )}
 
@@ -176,13 +189,14 @@ export default function SignUpPage() {
             >
               {accountType && !institutionInvite && <div className="flex items-center justify-between gap-2 rounded-xl bg-muted/50 px-3 py-1">
                 <div className="min-w-0 py-2">
-                  <p className="text-sm font-semibold">{registrationAccountName(accountType)}</p>
+                  <p className="text-sm font-semibold">{volunteer ? 'University administrator volunteer application' : registrationAccountName(accountType)}</p>
                   <p className="text-xs text-muted-foreground">{accountType === 'buyer' ? 'Free to join. Choose your campus during setup.' : 'Set up your profile next. You’ll see any registration fee before you pay.'}</p>
                 </div>
                 <Button type="button" variant="ghost" onClick={() => chooseAccountType(null)} disabled={googleLoading || isSubmitting} className="min-h-11 shrink-0 px-2 text-primary">
                   <ArrowLeft className="mr-1 size-3.5" /> Change account type
                 </Button>
               </div>}
+              {volunteer && <Link href={signInHref} className="block text-sm font-semibold text-primary underline">Already started a business or student account? Sign in to apply for free.</Link>}
 
               <p className="text-xs text-muted-foreground">Your public profile shows your name by default. Prefer a nickname? Set one in Profile after signup.</p>
 

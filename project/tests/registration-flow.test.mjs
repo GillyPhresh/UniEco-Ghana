@@ -3,6 +3,16 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 const root = new URL('..', import.meta.url);
+test('returning volunteer applicants can authenticate and switch unfinished business setup without signing up twice', async () => {
+  const [signup, signin, entry, vendor] = await Promise.all(['app/signup/page.tsx','app/signin/page.tsx','app/onboarding/page.tsx','app/onboarding/vendor/page.tsx'].map(read));
+  assert.match(signup, /existingAccount \?[^]*href=\{signInHref\}/);
+  assert.match(signup, /const signInHref = withNext\('\/signin', requestedNext\)/);
+  assert.match(signin, /withNext\('\/onboarding', next\)/);
+  assert.match(vendor, /withNext\('\/onboarding', '\/university-admin\/apply'\)/);
+  assert.match(entry, /requestedPath === '\/university-admin\/apply' && !access.allowed[^]*?setState\('volunteer'\)/);
+  assert.match(entry, /onClick=\{\(\) => void choose\('buyer'\)\}/);
+  assert.match(entry, /rpc\('set_my_registration_intent', \{ p_intent: intent \}\)/);
+});
 test('Google signup asks for identity and does not continue after a refused type change', async () => {
   const [google,callback,signup,migration] = await Promise.all(['app/auth/google/route.ts','app/auth/callback/route.ts','app/signup/page.tsx','supabase/migrations/20261207120000_0222_correct_unfinished_registration_choice.sql'].map(read));
   assert.match(google,/prompt: 'select_account'/);
@@ -41,7 +51,7 @@ test('Google registration keeps selected intent and invite through onboarding wi
     read('app/auth/callback/route.ts'),
   ]);
   assert.match(signup, /unieco_pending_registration_invite/);
-  assert.match(signup, /signInWithGoogle\(\{ intent: institutionInvite \? undefined : accountType \?\? undefined, next \}\)/);
+  assert.match(signup, /signInWithGoogle\(\{ intent: institutionInvite \|\| volunteer \? undefined : accountType \?\? undefined, next \}\)/);
   assert.match(onboarding, /pendingInvite/);
   assert.match(onboarding, /!access\.buyer_restricted[\s\S]*sessionStorage\.setItem\('unieco_pending_registration_invite', pendingInvite\)/);
   assert.match(signup, /sessionStorage\.setItem\('unieco_pending_referral_code', incomingReferral\)/);
