@@ -28,7 +28,7 @@ async function checkPng(response, letterhead = false) {
     assert.ok(photo.channels.slice(0, 3).every((channel) => channel.stdev > 24), 'lead region contains a photograph, not a blank placeholder');
     const colorAt = (x, y) => sharp(png).extract({ left: x, top: y, width: 1, height: 1 }).removeAlpha().raw().toBuffer().then((p) => [...p]);
     assert.notDeepEqual(await colorAt(76, 49), [255, 255, 255], 'the lead photo is not covered by a white logo tile');
-    assert.deepEqual(await colorAt(105, 889), [163, 23, 34], 'red category tag below the full-bleed photo');
+    assert.deepEqual(await colorAt(76, 765), [163, 23, 34], 'red category tag below the full-bleed photo');
     const footer = await colorAt(105, 1435);
     assert.ok(footer.every((component) => component > 215 && component < 240), 'thin, light-gray credits footer');
     return;
@@ -76,12 +76,12 @@ test('JPEG sharing exports a real, compact portrait-format file', async () => {
   assert.ok(bytes.length > 25_000 && bytes.length < 1_200_000);
 });
 
-test('update flyer uses the official transparent logo as a restrained top-left watermark and branded footer', async () => {
+test('update flyer uses the official transparent logo behind the story copy and a branded footer', async () => {
   const logo = await sharp(readFileSync(new URL('../public/unieco-official-logo.png', import.meta.url))).metadata();
   assert.equal(logo.hasAlpha, true, 'the approved logo remains transparent, without a white image background');
   assert.match(flyerSource, /public', 'unieco-official-logo\.png/);
-  assert.match(flyerSource, /top: 34, left: 40/);
-  assert.match(flyerSource, /opacity: 0\.9/);
+  assert.match(flyerSource, /bottom: 30, right: 64/);
+  assert.match(flyerSource, /opacity: 0\.055/);
   assert.match(flyerSource, /uniecoghana\.com/);
   assert.match(flyerSource, /@uniecoghana/);
   assert.match(flyerSource, /cx="12" cy="12" r="9\.25"/);
@@ -102,10 +102,10 @@ test('places two verified portraits side by side within the bottom of the lead p
   })('lib/ai/flyer.tsx');
   const bytes = Buffer.from(await (await render(item)).arrayBuffer());
   const colorAt = (x, y) => sharp(bytes).extract({ left: x, top: y, width: 1, height: 1 }).removeAlpha().raw().toBuffer().then((p) => [...p]);
-  assert.deepEqual(await colorAt(236, 644), [19, 122, 167]);
-  assert.deepEqual(await colorAt(844, 644), [101, 81, 46]);
-  assert.deepEqual(await colorAt(236, 512), [255, 255, 255]);
-  assert.deepEqual(await colorAt(104, 512), [16, 61, 52], 'square lead photo is contained on the brand background');
+  assert.deepEqual(await colorAt(236, 512), [19, 122, 167]);
+  assert.deepEqual(await colorAt(844, 512), [101, 81, 46]);
+  assert.deepEqual(await colorAt(236, 380), [255, 255, 255]);
+  for (const [x,y] of [[1,1],[1078,1],[1,718],[1078,718]]) assert.deepEqual(await colorAt(x,y), [33,28,43], 'photo fills the lead at every corner');
 });
 
 test('briefing renders a numbered page with multiple source-attributed updates', async () => {
@@ -121,4 +121,11 @@ test('strips duplicated headline, publisher contact, and publication metadata fr
   const excerpt = item.title + ' news@campus Thu, 11/12/2026 - 16:56 ' + item.title
     + ' The school shared a health education notice for the tertiary community.';
   assert.equal(updateSummary(excerpt, item.title), 'The school shared a health education notice for the tertiary community.');
+});
+
+test('flyer copy keeps complete sentences and excludes unfinished teasers', () => {
+  const {flyerCopy} = use('lib/ai/update-copy.ts');
+  const sentence = 'Applications for the research programme open in January.';
+  assert.equal(flyerCopy('Research grants', sentence + ' Eligible applicants must…').summary, sentence);
+  assert.equal(flyerCopy('Research grants', 'Eligible applicants can apply for the programme by…').summary, '');
 });

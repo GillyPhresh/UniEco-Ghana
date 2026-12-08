@@ -31,7 +31,7 @@ test('campus updates produce a branded, source-attributed social flyer and story
   const flyer = read('lib/ai/flyer.tsx');
   const detail = read('app/updates/[id]/page.tsx');
   assert.match(flyer, /width: 1080, height: 1350/);
-  assert.match(flyer, /updateSummary\(data\.excerpt, data\.title/);
+  assert.match(flyer, /flyerCopy\(data\.title, data\.excerpt/);
   assert.match(flyer, /UniEco Ghana News Desk<\/span>/);
   assert.doesNotMatch(flyer, /Reporting: /);
   assert.match(detail, /openGraph: \{ type: 'article'/);
@@ -39,11 +39,11 @@ test('campus updates produce a branded, source-attributed social flyer and story
   assert.match(detail, /alternates: \{ canonical: url \}/);
 });
 
-test('news flyers place the transparent official logo as a light top-left watermark and use the editorial social footer', () => {
+test('news flyers place a light watermark behind the copy and use the editorial social footer', () => {
   const flyer = read('lib/ai/flyer.tsx');
   assert.match(flyer, /public', 'unieco-official-logo\.png/);
-  assert.match(flyer, /top: 34, left: 40/);
-  assert.match(flyer, /opacity: 0\.9/);
+  assert.match(flyer, /bottom: 30, right: 64/);
+  assert.match(flyer, /opacity: 0\.055/);
   assert.doesNotMatch(flyer, /width="88" height="88" style=\{\{ objectFit: 'contain', flexShrink: 0 \}\}/);
   assert.doesNotMatch(flyer, /width: 194, height: 194/);
   assert.doesNotMatch(flyer, /background: '#fff'.*boxShadow/);

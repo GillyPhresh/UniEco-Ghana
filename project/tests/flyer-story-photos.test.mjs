@@ -28,14 +28,14 @@ test('a published story uses its current article photo with honest attribution, 
   assert.deepEqual(findFlyerPhotoEvidence(html(), article, title, paragraph), { portraits: [] }, 'unapproved calls do not gain photo access');
 });
 
-test('the flyer uses the exact transparent official logo as a restrained top-left watermark', async () => {
+test('the flyer uses the exact transparent official logo as a restrained story-panel watermark', async () => {
   const [renderer, logo] = await Promise.all([
     import('node:fs/promises').then(({ readFile }) => readFile(new URL('../lib/ai/flyer.tsx', import.meta.url), 'utf8')),
     sharp('public/unieco-official-logo.png').metadata(),
   ]);
   assert.match(renderer, /public', 'unieco-official-logo\.png/);
-  assert.match(renderer, /position: 'absolute', top: 34, left: 40/);
-  assert.match(renderer, /opacity: 0\.9/);
+  assert.match(renderer, /bottom: 30, right: 64/);
+  assert.match(renderer, /opacity: 0\.055/);
   assert.equal(logo.hasAlpha, true, 'the official PNG retains transparency for watermark use');
 });
 
