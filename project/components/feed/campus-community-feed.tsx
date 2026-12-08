@@ -252,6 +252,7 @@ export function CampusCommunityFeed() {
   const [reportPost, setReportPost] = useState<CommunityPost | null>(null);
   const [caption, setCaption] = useState('');
   const [mediaFile, setMediaFile] = useState<File | null>(null);
+  const [extras,setExtras]=useState<File[]>([]);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewFailed, setPreviewFailed] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -475,7 +476,7 @@ export function CampusCommunityFeed() {
   };
 
 
-  const resetPostForm = () => { setCaption(''); setMediaFile(null); setPreviewFailed(false); setUploadStage(''); setUploadProgress(null); };
+  const resetPostForm = () => { setCaption(''); setMediaFile(null); setExtras([]); setPreviewFailed(false); setUploadStage(''); setUploadProgress(null); };
   const closePostDialog = (open: boolean) => {
     if (uploadLock.current) return;
     setPostOpen(open);
@@ -492,25 +493,28 @@ export function CampusCommunityFeed() {
       return;
     }
     if (mediaFile && mediaFile.size > MAX_ATTACHMENT_BYTES) { toast.error('Attachments can be up to 50 MB.'); return; }
-    const isVideo = Boolean(mediaFile && isVideoUploadCandidate(mediaFile));
-    const safePreviewExtension = mediaFile && !isVideo ? PREVIEW_MEDIA.get(mediaFile.type) : undefined;
-    const previewable = Boolean(mediaFile && safePreviewExtension && canDisplayInline(mediaFile));
-    if (trimmedCaption.length > 500) { toast.error('Keep the caption under 500 characters.'); return; }
-    let mediaType: 'image' | 'video' | 'file' | 'text' = previewable ? 'image' : mediaFile ? 'file' : 'text';
-    let publicPath = previewable ? `${user.id}/${crypto.randomUUID()}.${safePreviewExtension}` : null;
-    let attachmentPath: string | null = null;
-    let attachmentName: string | null = null;
-    uploadLock.current = true;
-    setUploading(true);
-    setUploadStage(isVideo ? 'Preparing video…' : 'Uploading…');
-    setUploadProgress(null);
-    let uploadedBucket: 'campus-community' | 'campus-community-files' | null = null;
-    let uploadPath: string | null = publicPath;
-    let uploadBucket: 'campus-community' | 'campus-community-files' | null = publicPath ? 'campus-community' : null;
-    let publicVideoUpload = false;
+    const files = mediaFile ? [mediaFile,...extras] : [null];
+    if (trimmedCaption.length>500) {toast.error('Keep the caption under 500 characters.');return;}
+    uploadLock.current=true;setUploading(true);setUploadProgress(null);
+    const uploaded:{bucket:string;path:string}[]=[];
     let publishAttempted = false;
     let publishRejected = false;
     try {
+    for(let index=0;index<files.length;index++){
+    const mediaFile=files[index];
+    const isVideo = Boolean(mediaFile && isVideoUploadCandidate(mediaFile));
+    const safePreviewExtension = mediaFile && !isVideo ? PREVIEW_MEDIA.get(mediaFile.type) : undefined;
+    const previewable = Boolean(mediaFile && safePreviewExtension && canDisplayInline(mediaFile));
+    let mediaType: 'image' | 'video' | 'file' | 'text' = previewable ? 'image' : mediaFile ? 'file' : 'text';
+    const pathId=files.length>1 && index===0 ? 'feeda11b'+crypto.randomUUID().slice(8) : crypto.randomUUID();
+    let publicPath = previewable ? `${user.id}/${pathId}.${safePreviewExtension}` : null;
+    let attachmentPath: string | null = null;
+    let attachmentName: string | null = null;
+    setUploadStage(isVideo ? 'Preparing video…' : 'Uploading…');
+    setUploadProgress(null);
+    let uploadPath: string | null = publicPath;
+    let uploadBucket: 'campus-community' | 'campus-community-files' | null = publicPath ? 'campus-community' : null;
+    let publicVideoUpload = false;
       let fileToUpload = mediaFile;
       if (mediaFile && isVideo) {
         const mp4 = await withRequestTimeout(VIDEO_PREPARATION_TIMEOUT_MS, async (signal) => {
@@ -544,7 +548,7 @@ export function CampusCommunityFeed() {
         // as photos. Never silently turn a video into a private attachment:
         // that makes a published post look broken to visitors and other users.
         mediaType = 'video';
-        publicPath = `${user.id}/${crypto.randomUUID()}.mp4`;
+        publicPath = `${user.id}/${pathId}.mp4`;
         uploadPath = publicPath;
         uploadBucket = 'campus-community';
         publicVideoUpload = true;
@@ -574,12 +578,13 @@ export function CampusCommunityFeed() {
           });
           if (uploadError) throw uploadError;
         }
-        uploadedBucket = uploadBucket;
+        uploaded.push({bucket:uploadBucket,path:uploadPath});
       }
+      if(index+1<files.length)continue;
       setUploadStage('Publishing…');
       setUploadProgress(null);
       publishAttempted = true;
-      const { error: postError, status } = await supabase.rpc('create_campus_community_post_with_attachment', {
+      const { error: postError, status } = files.length>1 ? await supabase.rpc('create_community_album',{p_caption:trimmedCaption,p_paths:uploaded.map(x=>x.path)}) : await supabase.rpc('create_campus_community_post_with_attachment', {
         p_caption: trimmedCaption,
         p_media_path: publicPath,
         p_media_type: publicPath ? mediaType : null,
@@ -591,7 +596,7 @@ export function CampusCommunityFeed() {
         publishRejected = status >= 400 && status < 500 && status !== 408;
         throw new Error(postError.message);
       }
-      uploadedBucket = null;
+      }
       toast.success('Post shared.');
       setPostOpen(false);
       resetPostForm();
@@ -600,8 +605,8 @@ export function CampusCommunityFeed() {
     } catch (error) {
       // If the response was lost after a database commit, deleting the uploaded
       // media would leave a published post without its photo or video.
-      if (uploadedBucket && uploadPath && (!publishAttempted || publishRejected)) {
-        await supabase.storage.from(uploadedBucket).remove([uploadPath]).catch(() => undefined);
+      if (!publishAttempted || publishRejected) {
+        await Promise.all(uploaded.map(x=>supabase.storage.from(x.bucket).remove([x.path]).catch(()=>undefined)));
       }
       const message = error instanceof Error ? error.message : '';
       if (publishAttempted && !publishRejected) toast.error('Couldn’t confirm whether the post was shared. Check the feed before trying again.');
@@ -811,17 +816,19 @@ export function CampusCommunityFeed() {
           <form id="campus-post-form" onSubmit={submitPost} className="space-y-4 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]" aria-busy={uploading}>
             <div>
               <input ref={fileInputRef} id="community-media" type="file" accept="image/*,video/*,.mov,.m4v,.qt,.ogv,.ogg,.avi,.mkv,.3gp,.3g2,.mpeg,.mpg,.mts,.m2ts,.ts,.vob,.wmv,.asf,.flv,.f4v,.mxf,.rm,.rmvb,.amv"
-                disabled={uploading} onChange={(event) => {
-                  const file = event.target.files?.[0];
+                multiple disabled={uploading} onChange={(event) => {
+                  const files=Array.from(event.target.files??[]);
+                  const file = files[0];
                   event.target.value = '';
                   if (!file) return;
-                  if (!file.size || file.size > MAX_ATTACHMENT_BYTES) { toast.error('Choose a photo or video up to 50 MB.'); return; }
+                  if(files.length>10 || files.some(f=>!f.size || f.size>MAX_ATTACHMENT_BYTES || files.length>1 && !isVideoUploadCandidate(f) && !canDisplayInline(f))){toast.error('Choose up to 10 photos or videos. Album photos must be JPEG, PNG or WebP up to 25 MB; videos up to 50 MB.');return;}
+                  setExtras(files.slice(1));
                   setPreviewFailed(false);
                   setMediaFile(file);
                 }} className="peer sr-only" />
               {!mediaFile ? <label htmlFor="community-media" className="flex min-h-36 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg bg-muted px-3 py-5 text-center transition hover:opacity-80 peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
                 <span className="mb-1 grid h-10 w-10 place-items-center"><ImagePlus className="h-7 w-7" /></span>
-                <span className="text-sm font-semibold">Add a photo or video</span><span className="text-xs text-muted-foreground">Up to 50 MB</span>
+                <span className="text-sm font-semibold">Choose photos and videos</span><span className="text-xs text-muted-foreground">Select up to 10 for one swipeable post</span>
               </label> : <div className="overflow-hidden rounded-2xl border border-border peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
                 {previewUrl && !previewFailed && (selectedVideo ? <div className="campus-video-frame mx-auto max-w-[min(100%,32svh)] bg-neutral-950">
                   <video key={previewUrl} src={previewUrl} controls playsInline muted preload="metadata" aria-label="Preview of your video in the feed" onError={() => setPreviewFailed(true)} />
@@ -835,6 +842,7 @@ export function CampusCommunityFeed() {
                   {!uploading && <><label htmlFor="community-media" className="inline-flex min-h-11 cursor-pointer items-center px-1.5 text-xs font-semibold text-primary hover:underline">Change</label>
                     <button type="button" aria-label="Remove selected file" onClick={() => { if (fileInputRef.current) fileInputRef.current.value = ''; setMediaFile(null); setPreviewFailed(false); }} className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><X className="h-4 w-4" /></button></>}
                 </div>
+                {extras.length>0 && <details className="p-3 text-sm"><summary>{extras.length+1} items · View posting order</summary><ol className="list-inside list-decimal">{[mediaFile,...extras].map((f,i)=><li key={i} className="truncate">{f.name}</li>)}</ol></details>}
                 {!selectedVideo && !canDisplayInline(mediaFile) && <p className="px-3 py-2 text-xs text-muted-foreground">This file will be shared as an attachment.</p>}
               </div>}
             </div>
@@ -869,6 +877,28 @@ export function CampusCommunityFeed() {
   );
 }
 
+function AlbumMedia({post,viewerId,priority,onLike}:{post:CommunityPost;viewerId:string|null;priority:boolean;onLike:()=>boolean}){
+  const [paths,setPaths]=useState<string[]>([]);
+  const [index,setIndex]=useState(0);
+  const [failed,setFailed]=useState(false);
+  const [attempt,setAttempt]=useState(0);
+  const start=useRef<{x:number;y:number}|null>(null);
+  useEffect(()=>{
+    let active=true;
+    void Promise.resolve(supabase.rpc('read_community_album',{p_id:post.id})).then(({data,error})=>{
+      if(active){setFailed(Boolean(error));setPaths(Array.isArray(data)?data:[]);}
+    }).catch(()=>{if(active)setFailed(true);});
+    return ()=>{active=false};
+  },[post.id,attempt]);
+  const path=paths[index]??post.media_path;
+  const move=(n:number)=>setIndex(i=>Math.max(0,Math.min(paths.length-1,i+n)));
+  return <section aria-label="Post album" onTouchStart={e=>{const t=e.touches[0];start.current=e.touches.length===1?{x:t.clientX,y:t.clientY}:null;}}
+    onTouchCancel={()=>{start.current=null;}} onTouchEnd={e=>{const t=e.changedTouches[0],s=start.current;start.current=null;if(!s)return;const dx=t.clientX-s.x;if(Math.abs(dx)>45 && Math.abs(dx)>1.5*Math.abs(t.clientY-s.y))move(dx<0?1:-1);}}>
+    <CampusPostMedia key={path} post={{...post,media_url:publicMediaUrl(path),media_type:path?.endsWith('.mp4')?'video':'image'}} viewerId={viewerId} priority={priority} onLike={onLike}/>
+    {paths.length>1 && <div className="flex items-center justify-between px-3 text-sm"><button className="min-h-11 disabled:opacity-40" disabled={!index} onClick={()=>move(-1)}>← Previous</button><span aria-live="polite">{index+1} / {paths.length}</span><button className="min-h-11 disabled:opacity-40" disabled={index===paths.length-1} onClick={()=>move(1)}>Next →</button></div>}
+    {failed && <button className="min-h-11 px-3" onClick={()=>setAttempt(a=>a+1)}>Retry loading album</button>}
+  </section>;
+}
 export function CommunityPostCard({ post, priority = false, socialState = emptyCommunitySocialState, onSocialChange, onReport, onDelete }: {
   post: CommunityPost;
   priority?: boolean;
@@ -905,7 +935,9 @@ export function CommunityPostCard({ post, priority = false, socialState = emptyC
             {menu}
           </header>
         )}
-        renderMedia={(onLike) => <CampusPostMedia key={`${post.id}:${user?.id ?? 'guest'}`} post={post} viewerId={user?.id ?? null} priority={priority} onLike={onLike} />}
+        renderMedia={(onLike) => post.media_path?.split('/')[1]?.startsWith('feeda11b-')
+          ? <AlbumMedia key={`${post.id}:${user?.id??'guest'}`} post={post} viewerId={user?.id??null} priority={priority} onLike={onLike}/>
+          : <CampusPostMedia key={`${post.id}:${user?.id ?? 'guest'}`} post={post} viewerId={user?.id ?? null} priority={priority} onLike={onLike} />}
       />
     </article>
   );

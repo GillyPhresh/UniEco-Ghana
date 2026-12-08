@@ -159,7 +159,7 @@ test('post composer prepares accepted video containers for phone-friendly inline
   assert.match(feed, /Upload progress/);
   assert.match(feed, /Publishing…/);
   assert.match(feed, /if \(uploadLock\.current\) return/);
-  assert.match(feed, /uploadedBucket && uploadPath && \(!publishAttempted \|\| publishRejected\)/);
+  assert.match(feed, /if \(!publishAttempted \|\| publishRejected\)\s*\{\s*await Promise\.all\(uploaded\.map/);
   assert.match(feed, /void loadPage\(false\)/);
   assert.doesNotMatch(feed.slice(feed.indexOf('const submitPost ='), feed.indexOf('const submitReport =')), /await loadPage\(false\);/);
 });
