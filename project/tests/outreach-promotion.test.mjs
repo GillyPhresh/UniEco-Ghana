@@ -7,10 +7,17 @@ import {webcrypto} from 'node:crypto';
 for(const eligible of [false,true])test('partnership send with eligible listing: '+eligible,async()=>{
  let handler,calls=0;
  const approved={address:'partner@example.invalid',subject:'Campus workshops',body:'May we share your upcoming workshop?'};
- const db={rpc:async(name)=>{assert.equal(name,'claim_partner_email');return {data:eligible?approved:null};},from:()=>({update:()=>({eq:async()=>({})})})};
- vm.runInNewContext(source,{Deno:{serve:f=>handler=f,env:{get:()=>'mock'}},crypto:webcrypto,TextEncoder,Response,AbortSignal,requireInternalRequest:()=>null,outboundProvidersEnabled:()=>true,createClient:()=>db,fetch:async(_,opts)=>{calls++;const m=JSON.parse(opts.body);assert.deepEqual(m.to,[approved.address]);assert.equal(m.text,approved.body);return Response.json({id:'mock'});}});
+ const db={rpc:async(name,args)=>{assert.equal(name,'claim_partner_email');assert.match(args.stop_hash,/^[a-f0-9]{64}$/);return {data:eligible?approved:null};},from:()=>({update:()=>({eq:async()=>({})})})};
+ vm.runInNewContext(source,{Deno:{serve:f=>handler=f,env:{get:()=>'mock'}},crypto:webcrypto,TextEncoder,Response,AbortSignal,requireInternalRequest:()=>null,outboundProvidersEnabled:()=>true,createClient:()=>db,fetch:async(_,opts)=>{calls++;const m=JSON.parse(opts.body);assert.deepEqual(m.to,[approved.address]);assert.ok(m.text.startsWith(approved.body));assert.match(m.text,/invite#stop=/);assert.match(m.html,/PARTNERSHIP ENQUIRY/);assert.match(m.html,/Prefer no further email/);return Response.json({id:'mock'});}});
  const result=await handler(new Request('https://example.invalid',{method:'POST',body:JSON.stringify({op:'partner',val:'https://example.invalid/partners',actor:'test',...approved})}));
  assert.equal(calls,eligible?1:0);assert.equal(result.status,eligible?200:409);if(eligible)assert.equal((await result.json()).status,'Accepted');
+});
+test('partnership unsubscribe suppresses the contact and closes the lead',async()=>{
+ let handler,stopped='',closed='';
+ const db={from:(table)=>table==='outreach_promotions'?{select:()=>({eq:()=>({maybeSingle:async()=>({data:null})})})}:table==='outreach_partners'?{select:()=>({eq:()=>({maybeSingle:async()=>({data:{channel:'partner@example.invalid',url:'https://example.invalid/partner'}})})}),update:()=>({eq:async(_,url)=>{closed=url;return {};}})}:{upsert:async(row)=>{stopped=row.address;return {};}}};
+ vm.runInNewContext(source,{Deno:{serve:f=>handler=f,env:{get:()=>'mock'}},crypto:webcrypto,TextEncoder,Response,AbortSignal,requireInternalRequest:()=>null,outboundProvidersEnabled:()=>true,createClient:()=>db,fetch:async()=>{throw Error('unsubscribe must not send');}});
+ const result=await handler(new Request('https://example.invalid',{method:'POST',body:JSON.stringify({op:'stop',val:'unsubscribe-token'})}));
+ assert.equal(result.status,200);assert.equal(stopped,'partner@example.invalid');assert.equal(closed,'https://example.invalid/partner');
 });
 const source=ts.transpile(readFileSync(new URL('../supabase/functions/outreach-invitation/index.ts',import.meta.url),'utf8').replace(/^import .*;$/gm,''),{target:ts.ScriptTarget.ES2022});
 for(const [name,enabled,eligible,expected] of [['disabled',false,true,0],['suppressed',true,false,0],['approved test recipient',true,true,1]]){
@@ -20,6 +27,6 @@ for(const [name,enabled,eligible,expected] of [['disabled',false,true,0],['suppr
  vm.runInNewContext(source,{Deno:{serve:f=>handler=f,env:{get:k=>k==='UNIECO_ENABLE_PROMOTIONS'?String(enabled):'mock'}},crypto:webcrypto,TextEncoder,Request,Response,AbortSignal,requireInternalRequest:()=>null,outboundProvidersEnabled:()=>true,createClient:()=>db,fetch:async(u,o)=>{sent.push(JSON.parse(o.body));return Response.json({id:'mock-receipt'});}});
  const res=await handler(new Request('https://example.invalid',{method:'POST',body:JSON.stringify({op:'promotion',actor:'test',address:'tester@example.invalid',subject:'Campus events',promotionBody:'unused',body:'Explore campus events this week.'})}));
  assert.equal(sent.length,expected);
- if(expected){assert.deepEqual(sent[0].to,['tester@example.invalid']);assert.match(sent[0].text,/invite#stop=/);assert.match(sent[0].html,/<!doctype html>/i);assert.match(sent[0].html,/Stop these emails/);assert.equal(saved.state,'Accepted');}else assert.equal(res.status,enabled?200:503);
+ if(expected){assert.deepEqual(sent[0].to,['tester@example.invalid']);assert.match(sent[0].text,/invite#stop=/);assert.match(sent[0].html,/<!doctype html>/i);assert.match(sent[0].html,/Prefer no further email/);assert.equal(saved.state,'Accepted');}else assert.equal(res.status,enabled?200:503);
  });
 }

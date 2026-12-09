@@ -438,3 +438,8 @@ verify_jwt = false
 
 [functions.send-whatsapp]
 verify_jwt = false
+
+# Invoked by the authenticated management API; in-handler shared secret and
+# super-admin checks remain mandatory.
+[functions.outreach-prospect-discovery]
+verify_jwt = false

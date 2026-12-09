@@ -1,26 +1,62 @@
 'use client';
-import {useEffect,useState} from 'react';
+
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {supabase} from '@/lib/supabase/client';
-type Partner={url:string;organisation:string;notice:string;channel:string|null;found_at:string;reviewed_at:string|null;email_subject:string|null;email_body:string|null;email_state:string|null};
+
+type Partner={url:string;organisation:string;notice:string;channel:string|null;found_at:string;last_seen_at:string;reviewed_at:string|null;email_subject:string|null;email_body:string|null;email_state:string|null;lead_type:string};
+type Discovery={discovered_count:number;ready_count:number;created_at:string;pages_checked?:number;contacts_found?:number};
+
+const kindLabel=(kind:string)=>kind==='opportunity'?'Opportunity':kind==='event'?'Event':kind==='notice'?'Notice':'Partnership';
+
 export function Partners(){
- const [preview,review]=useState(''),[busy,lock]=useState(false),[message,note]=useState('');
+ const autoStarted=useRef(false);
+ const [preview,review]=useState(''),[confirmed,confirm]=useState(false),[busy,lock]=useState(false),[discovering,setDiscovering]=useState(false),[message,note]=useState(''),[query,setQuery]=useState(''),[kind,setKind]=useState('all');
+ const [rows,setRows]=useState<Partner[]>([]),[latest,setLatest]=useState<Discovery|null>(null),[error,warn]=useState(''),[rev,refresh]=useState(0);
+ const load=useCallback(async()=>{
+   const [leadResult,runResult]=await Promise.all([
+     supabase.from('outreach_partners').select('*').order('last_seen_at',{ascending:false}).limit(250),
+     supabase.from('outreach_discovery_runs').select('discovered_count,ready_count,created_at,pages_checked,contacts_found').order('id',{ascending:false}).limit(1).maybeSingle(),
+   ]);
+   if(leadResult.error)throw leadResult.error;
+   if(runResult.error)throw runResult.error;
+   setRows((leadResult.data??[]) as Partner[]);setLatest(runResult.data as Discovery|null);warn('');
+ },[]);
+ useEffect(()=>{let active=true;void load().catch(()=>{if(active)warn('Could not load the prospect queue. Refresh and try again.');});return()=>{active=false;};},[load,rev]);
+ const ready=useMemo(()=>rows.filter(r=>!r.reviewed_at&&!r.email_state&&r.channel&&r.email_body&&r.email_subject),[rows]);
+ const visible=useMemo(()=>rows.filter(r=>(kind==='all'||r.lead_type===kind)&&(!query||`${r.organisation} ${r.notice} ${r.channel??''}`.toLowerCase().includes(query.toLowerCase()))),[rows,kind,query]);
+
+ const findProspects=useCallback(async()=>{
+   if(discovering)return;setDiscovering(true);note('Checking approved notices and their official source pages for published organisation inboxes…');
+   try{const result=await supabase.rpc('refresh_ghana_partnerships');if(result.error)throw result.error;const summary=result.data as {status?:string;discovered?:number;ready?:number};const enriched=await fetch('/api/outreach/discover',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});const contacts=await enriched.json().catch(()=>({}));if(!enriched.ok)throw Error();note(`${summary.discovered??0} relevant public notices checked · ${contacts.pagesChecked??0} official pages checked · ${contacts.contactsFound??0} new published organisation inbox${contacts.contactsFound===1?'':'es'} added. Messages are specific permission-to-share enquiries, ready for your review.`);refresh(v=>v+1);}
+   catch{note('Could not refresh public-source prospects. Your existing queue is unchanged.');}
+   finally{setDiscovering(false);}
+ },[discovering]);
+ useEffect(()=>{if(autoStarted.current)return;autoStarted.current=true;void findProspects();},[findProspects]);
  async function send(r:Partner){
-   if(busy||preview!==r.url)return;
-   lock(true);note('');
+   if(busy||preview!==r.url||!confirmed)return;
+   lock(true);note('Sending this reviewed message…');
    try{const response=await fetch('/api/outreach/partner',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({val:r.url,address:r.channel,subject:r.email_subject,body:r.email_body})});
      if(!response.ok)throw Error();const result=await response.json();
-     note(result.status==='Accepted'?'Resend accepted the email for '+r.organisation+'.':r.organisation+' — '+result.status+'.');
-   }catch{note('Send was not confirmed. Check the listing status before taking further action.');}
-   finally{lock(false);review('');refresh(v=>v+1);}
+     note(result.status==='Accepted'?`Resend accepted the email to ${r.organisation}.`:`${r.organisation} — ${result.status}.`);
+   }catch{note('Send was not confirmed. Refresh the queue and check status before retrying.');}
+   finally{lock(false);review('');confirm(false);refresh(v=>v+1);}
  }
- const [rows,set]=useState<Partner[]>([]),[error,warn]=useState(false),[rev,refresh]=useState(0);
- useEffect(()=>{let active=true;void(async()=>{try{const r=await supabase.from('outreach_partners').select('*').order('found_at',{ascending:false}).limit(100);if(r.error)throw r.error;if(active){set(r.data??[]);warn(false);}}catch{if(active)warn(true);}})();return()=>{active=false;};},[rev]);
- return <section className="space-y-3"><h2 className="font-semibold">Partnership enquiries</h2><p>Publicly listed organisation and creator contact channels for individual, reviewed collaboration enquiries. Open each source to confirm the details before sending. These are not promotional-list subscribers.</p>
- {error&&<p role="alert">Could not load or update partnership records.</p>}
- <p role="status">{message}</p>
- {rows.map(r=><article key={r.url} className="rounded border p-3"><strong>{r.organisation}</strong><p>{r.notice}</p><small>Found {new Date(r.found_at).toLocaleDateString()} · {r.reviewed_at?'Already contacted':'Not contacted'}</small><p><a href={r.url} target="_blank" rel="noopener noreferrer" className="underline">Verify public contact and partnership details ↗</a></p><p>Public enquiry address: <span className="break-all">{r.channel}</span></p>
- {r.email_state&&<p>Email status: {r.email_state}</p>}
- {!r.reviewed_at&&!r.email_state&&r.channel&&r.email_body&&r.email_subject&&
- (preview===r.url?<div className="my-3 grid gap-2 rounded border p-3"><p>From: info@uniecoghana.com<br/>To: {r.channel}</p><strong>{r.email_subject}</strong><p className="whitespace-pre-wrap">{r.email_body}</p><button className="rounded bg-primary p-2 text-primary-foreground" disabled={busy} onClick={()=>void send(r)}>{busy?'Sending…':'Send email now'}</button><button disabled={busy} onClick={()=>review('')}>Cancel</button></div>:<button className="my-2 block rounded bg-primary px-4 py-2 text-primary-foreground" disabled={busy} onClick={()=>review(r.url)}>Send partnership email</button>)}
- {!r.reviewed_at&&!r.email_state&&!preview&&<button onClick={async()=>{const x=await supabase.from('outreach_partners').update({reviewed_at:new Date().toISOString()}).eq('url',r.url);if(x.error)warn(true);else refresh(v=>v+1);}}>Mark contacted</button>}</article>)}</section>;
+ async function markContacted(r:Partner){const result=await supabase.from('outreach_partners').update({reviewed_at:new Date().toISOString()}).eq('url',r.url);if(result.error)warn('Could not update this prospect.');else refresh(v=>v+1);}
+
+ return <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-6">
+   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><p className="text-xs font-semibold uppercase tracking-wider text-primary">Daily public-source discovery</p><h2 className="text-xl font-bold">Partnership & opportunity prospects</h2><p className="mt-1 max-w-2xl text-sm text-muted-foreground">UniEco checks recent notices from approved public sources, matches opportunities relevant to tertiary communities and prepares a message when the notice itself publishes a general organisation inbox. No contact hunting or typing required.</p></div><button type="button" onClick={()=>void findProspects()} disabled={discovering} className="min-h-11 shrink-0 rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:opacity-60">{discovering?'Finding prospects…':'Find prospects now'}</button></div>
+   <div className="grid gap-2 sm:grid-cols-3"><div className="rounded-xl border p-3"><strong className="block text-2xl">{rows.length}</strong><span className="text-sm text-muted-foreground">Public notices in queue</span></div><div className="rounded-xl border border-primary/30 bg-primary/5 p-3"><strong className="block text-2xl">{ready.length}</strong><span className="text-sm text-muted-foreground">Messages ready for your review</span></div><div className="rounded-xl border p-3"><strong className="block text-2xl">{rows.filter(r=>!r.channel).length}</strong><span className="text-sm text-muted-foreground">No public organisation email listed</span></div></div>
+   <div className="flex flex-col gap-2 rounded-xl bg-muted/60 p-3 text-sm sm:flex-row sm:items-center sm:justify-between"><span>{latest?`Last discovery: ${new Date(latest.created_at).toLocaleString()} · ${latest.discovered_count} notices · ${latest.pages_checked??0} pages checked · ${latest.contacts_found??latest.ready_count} public inboxes added`:'Daily opportunity matching runs at 7:15 a.m. Ghana time; official contact-page checks start automatically when this Desk opens.'}</span><span className="text-muted-foreground">One message at a time · review before sending</span></div>
+   <p className="text-sm text-muted-foreground">Automatic checks are limited to approved official source pages and published general-purpose inboxes (for example, info@ or partnerships@). Each draft asks permission to share that source’s notice; it is not a bulk signup promotion. Personal addresses and social-media profiles are not harvested, and no address is guessed.</p>
+   {error&&<p role="alert" className="text-destructive">{error}</p>}<p role="status" aria-live="polite" className="text-sm">{message}</p>
+   <div className="grid gap-2 sm:grid-cols-[1fr_auto]"><input aria-label="Search prospects" className="min-h-11 rounded-lg border bg-background px-3" placeholder="Search organisations, notices or contact addresses" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="Filter prospect type" className="min-h-11 rounded-lg border bg-background px-3" value={kind} onChange={e=>setKind(e.target.value)}><option value="all">All prospect types</option><option value="partnership">Partnerships</option><option value="opportunity">Opportunities</option><option value="event">Events</option><option value="notice">Notices</option></select></div>
+   <div className="space-y-3">{visible.map(r=><article key={r.url} className="space-y-3 rounded-xl border p-4">
+     <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">{kindLabel(r.lead_type)}</span><strong>{r.organisation}</strong>{r.email_state&&<span className="rounded-full bg-muted px-2.5 py-1 text-xs">Email: {r.email_state}</span>}</div>
+     <p className="font-medium">{r.notice}</p><p className="text-xs text-muted-foreground">Source checked {new Date(r.last_seen_at||r.found_at).toLocaleDateString()} · {r.reviewed_at?'Already contacted':'Not contacted'}</p>
+     <p className="text-sm"><a href={r.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline underline-offset-2">Review original notice and source ↗</a></p>
+     {r.channel?<p className="break-all text-sm"><span className="font-medium">Published organisation inbox:</span> {r.channel}</p>:<p className="rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground">No general contact email was published in this notice. Open the source to see its official contact options; no address has been guessed.</p>}
+     {r.email_state&&<p className="text-sm text-muted-foreground">This contact is not currently available for another send.</p>}
+     {!r.reviewed_at&&!r.email_state&&r.channel&&r.email_body&&r.email_subject&&(preview===r.url?<div className="space-y-3 rounded-xl border border-primary/30 bg-background p-4"><div className="rounded-lg bg-[#064b3b] p-4 text-white"><p className="font-bold">UniEco Ghana</p><p className="text-xs text-white/80">YOUR CAMPUS. YOUR MARKETPLACE. YOUR COMMUNITY.</p></div><p className="text-xs font-semibold uppercase tracking-wide text-primary">Message preview · {r.lead_type}</p><p className="text-sm"><b>From:</b> UniEco Ghana &lt;info@uniecoghana.com&gt;<br/><b>To:</b> {r.channel}</p><p className="font-semibold">{r.email_subject}</p><div className="whitespace-pre-wrap rounded-lg bg-muted/50 p-3 text-sm leading-relaxed">{r.email_body}</div><p className="text-xs text-muted-foreground">The delivered email includes a branded HTML layout and a link to stop further contact.</p><label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)} className="mt-1"/><span>I have checked the original notice and confirm this published inbox is appropriate for this one-to-one enquiry.</span></label><div className="flex flex-wrap gap-2"><button className="min-h-11 rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:opacity-60" disabled={busy||!confirmed} onClick={()=>void send(r)}>{busy?'Sending…':'Send this email'}</button><button className="min-h-11 rounded-lg border px-4 py-2" disabled={busy} onClick={()=>{review('');confirm(false);}}>Cancel</button></div></div>:<div className="flex flex-wrap gap-2"><button className="min-h-11 rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground" onClick={()=>{review(r.url);confirm(false);}}>Review email & send</button><button className="min-h-11 rounded-lg border px-4 py-2 text-sm" onClick={()=>void markContacted(r)}>Mark contacted elsewhere</button></div>)}
+   </article>)}{!visible.length&&<p className="rounded-xl border border-dashed p-5 text-center text-sm text-muted-foreground">{rows.length?'No prospects match these filters yet.':'No public notices matched yet. Try Find prospects now or check back after the next daily feed update.'}</p>}</div>
+ </section>;
 }
