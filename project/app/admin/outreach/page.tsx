@@ -7,9 +7,18 @@ import {Input} from '@/components/ui/input';
 import {Opportunities} from './opportunities';
 type Draft={id:string;address:string;channel:string;evidence:string;body:string;state:string};
 type Desk={drafts:Draft[];audit:{id:number;action:string;created_at:string}[]};
+const AUDIENCES={
+ students:{label:'Students and graduates',copy:'Discover campus businesses, events, useful services and opportunities in one place. Explore UniEco Ghana and create your account at https://uniecoghana.com/signup.'},
+ vendors:{label:'Campus vendors and entrepreneurs',copy:'UniEco Ghana helps students discover campus businesses and services. Create a business account to introduce your products and services to tertiary communities: https://uniecoghana.com/signup.'},
+ public:{label:'Public institutions and government teams',copy:'UniEco Ghana connects tertiary communities with useful services, events and opportunities. We welcome conversations with public institutions about relevant information for students: https://uniecoghana.com/.'},
+ businesses:{label:'Private businesses',copy:'UniEco Ghana helps students and communities discover businesses and services. If your organisation serves tertiary communities, learn about joining UniEco Ghana: https://uniecoghana.com/signup.'},
+ creators:{label:'Content creators and marketers',copy:'UniEco Ghana brings campus businesses, student communities and opportunities together. Explore the platform and contact us if you would like to discuss a suitable collaboration: https://uniecoghana.com/.'},
+ partners:{label:'Other community partners',copy:'UniEco Ghana supports discovery of businesses, services, events and opportunities across tertiary communities. Learn more and get in touch about a relevant partnership: https://uniecoghana.com/.'},
+} as const;
 function DeskContent(){
  const [tab,selectTab]=useState<'research'|'contacts'>('research');
  const [data,set]=useState<Desk|null>(null),[busy,lock]=useState(false),[error,err]=useState('');
+ const [audience,setAudience]=useState<keyof typeof AUDIENCES>('students');
  async function refresh(){const r=await supabase.rpc('manage_outreach_desk',{op:'list'});if(r.error)throw r.error;set(r.data as Desk);}
  useEffect(()=>{void refresh().catch(()=>err('Could not load the outreach desk.'));},[]);
  async function run(op:string,form?:FormData,target?:string){if(busy)return;lock(true);err('');try{
@@ -19,6 +28,7 @@ function DeskContent(){
  {error&&<p role="alert" className="text-destructive">{error}</p>}
  <nav aria-label="Outreach queues" className="flex flex-wrap gap-2">{(['research','contacts'] as const).map(t=><Button key={t} variant={tab===t?'default':'outline'} aria-pressed={tab===t} onClick={()=>selectTab(t)}>{t==='research'?'Opportunities found':'Ready to contact'}</Button>)}</nav>
  {tab==='research'?<Opportunities/>:<>
+ <section className="space-y-3 rounded-xl border bg-card p-4"><h2 className="font-semibold">Message starters by audience</h2><p className="text-sm text-muted-foreground">Use these for relevant enquiries or contacts who explicitly invited a message. Publicly listed addresses alone are not permission to send promotions.</p><label>Audience<select className="block w-full rounded border bg-background p-2" value={audience} onChange={e=>setAudience(e.target.value as keyof typeof AUDIENCES)}>{Object.entries(AUDIENCES).map(([key,item])=><option key={key} value={key}>{item.label}</option>)}</select></label><p className="rounded-lg bg-muted p-3 text-sm">{AUDIENCES[audience].copy}</p><Button type="button" variant="outline" onClick={()=>void navigator.clipboard.writeText(AUDIENCES[audience].copy)}>Copy message</Button></section>
  <form className="grid gap-3 rounded-xl border bg-card p-4" onSubmit={e=>{e.preventDefault();void run('create',new FormData(e.currentTarget));}}><h2 className="font-semibold">Record permission and prepare a draft</h2><label>Email or account handle<Input name="address" required maxLength={254}/></label><label>Channel <select className="rounded border bg-background p-2" name="channel"><option>Email</option><option>Social reply</option></select></label><label>Where and when did they request contact?<Input name="evidence" required minLength={5} maxLength={500} placeholder="Example: enquiry form, date and submission reference"/></label><Button disabled={busy}>Create draft</Button></form>
  <form className="grid gap-2 rounded-xl border p-4" onSubmit={e=>{e.preventDefault();void run('stop',new FormData(e.currentTarget));}}><label>Record an unsubscribe<Input name="address" required placeholder="Exact email or account handle"/></label><Button variant="outline" disabled={busy}>Stop outreach to this contact</Button></form>
  <h2 className="font-semibold">Recent drafts <Button variant="ghost" disabled={busy} onClick={()=>void run('list')}>Refresh</Button></h2>
