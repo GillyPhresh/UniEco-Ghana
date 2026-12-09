@@ -31,12 +31,13 @@ function Content() {
     <div className="mx-auto max-w-5xl space-y-5 p-4 pb-24 sm:p-6">
       <header className="rounded-3xl border bg-gradient-to-br from-primary/15 via-card to-card p-5 sm:p-8">
         <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary"><Store className="h-4 w-4" aria-hidden /> Vendor billing</span>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Business subscription</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Check your plan, renew it, and find your payment records.</p>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Seller subscription</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Manage your optional 30-day plan, check your renewal date and view receipts.</p>
       </header>
       {loading ? <Skeleton className="h-56 w-full rounded-2xl" />
         : error || !vendor ? <div className="rounded-2xl border bg-card p-5" role="alert">
           <p>{error ? 'We couldn’t load your business account.' : 'No linked business account was found.'}</p>
+          {!error && <Link className="mt-3 block text-primary underline" href="/start-business">Set up your seller page</Link>}
           <Button variant="outline" className="mt-3 min-h-11" onClick={() => void reload()}>Try again</Button>
         </div> : <BillingPanel key={vendor.id} vendorId={vendor.id} />}
       <nav aria-label="Billing records" className="grid gap-2 sm:grid-cols-2">
@@ -92,7 +93,7 @@ function BillingPanel({ vendorId }: { vendorId: string }) {
     try {
       const result = await startPaystackCheckout({
         purpose: 'subscription', vendorId, idempotencyKey: createIdempotencyKey(),
-        acceptedPrice: snapshot.price, checkoutVersion: snapshot.checkoutVersion,
+        acceptedPrice: snapshot.openPayment?.amount ?? snapshot.price, checkoutVersion: snapshot.checkoutVersion,
       });
       if (result.alreadyPaid && result.reference) {
         window.location.assign(checkPayment(result.reference));
@@ -143,9 +144,10 @@ function BillingPanel({ vendorId }: { vendorId: string }) {
           </Badge>
         </div>
         <p className="mt-4 flex flex-wrap items-baseline gap-2"><span className="text-4xl font-bold tracking-tight">{priceLabel}</span><span className="text-sm text-muted-foreground">for 30 days</span></p>
-        <p className="mt-2 text-sm text-muted-foreground">One payment at a time. No automatic charges.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Approved seller pages appear in Marketplace without a subscription. With verification and an active paid plan, your page gets a blue check and can appear in promoted seller alerts for interested members.</p>
+        <p className="mt-2 text-sm font-medium">Renew when you choose. No automatic charges.</p>
         {snapshot.studentBusiness && plan === 'external_vendor' && <p className="mt-4 rounded-xl bg-muted p-3 text-sm">
-          The student rate is available to verified student vendors. Your account currently qualifies for the business rate. <Link className="font-medium text-primary underline" href="/vendor-dashboard/verification">Open verification</Link>.
+          Students and businesses pay the same rate. You can check your verification status separately. <Link className="font-medium text-primary underline" href="/vendor-dashboard/verification">Open verification</Link>.
         </p>}
         {!openPayment && <Button onClick={() => { setPaymentError(''); setConfirm(true); }} disabled={!paystackAvailable || busy} className="mt-5 min-h-11 w-full">
           <CreditCard className="h-4 w-4" aria-hidden /> {isActive ? 'Renew for ' + priceLabel : 'Subscribe for ' + priceLabel}
@@ -178,7 +180,7 @@ function BillingPanel({ vendorId }: { vendorId: string }) {
         {review ? <Button asChild className="min-h-11"><a href={support}>Contact support</a></Button> : <>
           <Button asChild className="min-h-11"><Link href={checkPayment(openPayment.reference)}>Check payment status</Link></Button>
           {paystackAvailable && openPayment.canResume && <Button variant="outline" className="min-h-11" disabled={busy} onClick={() => void pay()}>
-            {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} Resume Paystack checkout
+            {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} Resume checkout for GH₵{openPayment.amount.toFixed(2)}
           </Button>}
         </>}
       </div>

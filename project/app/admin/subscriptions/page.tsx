@@ -81,7 +81,7 @@ function Content() {
           <h1 className="font-display text-2xl font-bold text-foreground flex items-center gap-2">
             <CreditCard className="h-6 w-6 text-primary" /> Subscriptions
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{total} subscriptions</p>
+          <p className="mt-1 text-sm text-muted-foreground">{total} subscriptions · GH₵10 per 30 days. The Marketplace check requires an approved seller and confirmed paid coverage. Promoted alerts go only to members who follow seller offers.</p>
         </div>
         <Button variant="outline" size="sm" onClick={handleExport} disabled={exporting || loading || !!loadError}>
           <Download className="mr-2 h-4 w-4" /> {exporting ? 'Preparing…' : 'Export'}

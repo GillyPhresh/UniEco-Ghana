@@ -12,6 +12,7 @@ import { SiteFooter } from '@/components/layout/site-footer';
 import { CatalogPhoto } from '@/components/marketplace/catalog-photo';
 import { ProductCard, ProductCardSkeleton, ServiceCard } from '@/components/marketplace/product-card';
 import { ShopCard } from '@/components/marketplace/shop-card';
+import { SellerOfferPreference } from '@/components/notifications/seller-offer-preference';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth/auth-context';
 import { ALL_CATEGORIES } from '@/lib/constants/categories';
@@ -31,8 +32,8 @@ import { courierPhotography } from '@/lib/courier/photography';
 import { cn } from '@/lib/utils';
 
 const TABS = [
+  { id: 'shops', label: 'Seller pages', icon: Store },
   { id: 'products', label: 'Products', icon: Boxes },
-  { id: 'shops', label: 'Shops', icon: Store },
   { id: 'services', label: 'Services', icon: Wrench },
 ] as const;
 const CATEGORY_PHOTOS = [
@@ -59,7 +60,7 @@ function uniqueItems<T extends { id: string }>(items: T[]) {
 
 export default function MarketplacePage() {
   const { user } = useAuth();
-  const [tab, setTab] = useState<CatalogTab>('products');
+  const [tab, setTab] = useState<CatalogTab>('shops');
   const [input, setInput] = useState('');
   const [category, setCategory] = useState('');
   const [campus, setCampus] = useState('');
@@ -284,6 +285,7 @@ export default function MarketplacePage() {
         </section>
 
         <section id="shop-results" className="scroll-mt-28" aria-label="Marketplace results">
+          {tab==='shops' && user && <SellerOfferPreference key={user.id} userId={user.id} category={category} campus={campus} />}
           <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
             <div className="grid w-full grid-cols-3 gap-1 rounded-xl bg-muted p-1 sm:w-auto sm:min-w-[330px]" role="group" aria-label="Browse type">
               {TABS.map(({ id, icon: Icon, label: tabLabel }) => (

@@ -1,4 +1,5 @@
 'use client';
+import { SellerPlanBadge } from '@/components/marketplace/seller-plan-badge';
 
 import { useState, useEffect } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -140,7 +141,7 @@ export function BusinessProfileContent({
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h1 className="font-display text-xl font-bold text-foreground sm:text-2xl">
-                    {vendor.business_name}
+                    {vendor.business_name}{vendor.seller_plan_badge && <SellerPlanBadge />}
                   </h1>
                   <p className="mt-0.5 text-sm text-muted-foreground">{vendor.business_type}</p>
                 </div>

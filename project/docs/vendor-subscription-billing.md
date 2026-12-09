@@ -1,8 +1,8 @@
 # Vendor subscriptions
 
-Subscriptions remain 30-day, one-time Paystack payments. Verified student
-vendors pay GH₵20; all other eligible vendor accounts use the GH₵50 business
-rate. The one-time GH₵20 business registration fee is a separate flow. This
+Subscriptions remain 30-day, one-time Paystack payments. Eligible student
+sellers and business accounts both pay GH₵10. Existing settled terms and invoices
+are unchanged. The one-time GH₵20 business registration fee is a separate flow. This
 release does not add automatic billing, collect a payment method, or introduce
 new marketplace restrictions.
 
@@ -18,4 +18,5 @@ activate access and issue the financial records.
 If staff need to investigate an old, unresumable, or ambiguous checkout, use
 the payment reference in Management → Payments and verify it against Paystack.
 Do not manually cancel or mark a payment as paid based only on a customer
-screenshot. No production migration, cron change, or new secret is required.
+screenshot. Seller discovery uses the unified seller migration and its opt-in in-app digest.
+Joining, buying a subscription, or enabling device push does not subscribe a shopper to seller alerts.

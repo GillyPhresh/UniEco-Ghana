@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { MapPin, Navigation, Star, Store, Truck } from 'lucide-react';
+import { SellerPlanBadge } from './seller-plan-badge';
 import { CatalogPhoto } from './catalog-photo';
 import { catalogPhotos, publicShopDestination, type MarketplaceShop } from '@/lib/marketplace/catalog';
 import { getGoogleMapsDirectionsUrl } from '@/lib/maps';
@@ -23,7 +24,7 @@ export function ShopCard({ shop, distance }: { shop: MarketplaceShop; distance?:
       </Link>
       <div className="space-y-2.5 p-3.5 sm:p-4">
         <div className="flex min-w-0 items-start justify-between gap-2">
-          <Link href={href} className="min-w-0 text-pretty text-base font-bold leading-snug hover:text-primary">{shop.business_name}</Link>
+          <Link href={href} className="min-w-0 text-pretty text-base font-bold leading-snug hover:text-primary">{shop.business_name}{shop.seller_plan_badge && <SellerPlanBadge />}</Link>
           <Link href={`${href}?tab=reviews#shop-sections`} className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 text-xs font-semibold hover:bg-muted/80"
             aria-label={rated ? `${rating.toFixed(1)} out of 5, ${shop.rating_count} reviews for ${shop.business_name}` : `Reviews for ${shop.business_name}: no ratings yet`}>
             <Star className={rated ? 'h-4 w-4 fill-amber-400 text-amber-500' : 'h-4 w-4 text-muted-foreground'} aria-hidden="true" />

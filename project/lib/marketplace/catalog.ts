@@ -28,7 +28,7 @@ export type ShopLocation = { address_line: string | null; city: string | null; r
 
 export type MarketplaceShop = CatalogVendor & Pick<Vendor, 'cover_image_url' | 'location_place_id'
   | 'location_public_visibility' | 'location_verification_status' | 'gps_latitude' | 'gps_longitude'>
-  & { university: ShopCampus | null; category: string | null; location: ShopLocation | null; photos: string[] };
+  & { seller_plan_badge?: boolean; university: ShopCampus | null; category: string | null; location: ShopLocation | null; photos: string[] };
 
 export const SHOP_PAGE_SIZE = 16;
 export const NEARBY_SHOP_LIMIT = 200;

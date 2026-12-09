@@ -1,6 +1,6 @@
 export const vendorSubscriptionPlans = {
-  student_vendor: { name: 'Student Vendor', price: 20 },
-  external_vendor: { name: 'Business Vendor', price: 50 },
+  student_vendor: { name: 'Student seller plan', price: 10 },
+  external_vendor: { name: 'Business seller plan', price: 10 },
 } as const;
 
 export type VendorSubscriptionPlan = keyof typeof vendorSubscriptionPlans;

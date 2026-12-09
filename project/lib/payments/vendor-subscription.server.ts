@@ -96,6 +96,7 @@ export async function initializeVendorSubscription(input: {
         return billingJson({ reference, alreadyPaid: true, status: 'success' });
       }
       if (verified.status === 'pending') {
+        if (input.acceptedPrice !== Number(payment.amount)) return billingJson({error:'Refresh billing to review the amount on your earlier checkout.',reference},409);
         const authorizationUrl = await readHostedRegistrationCheckout(admin, payment.id);
         if (authorizationUrl) return billingJson({ reference, authorizationUrl, status: 'pending' });
         return billingJson({ error: 'This payment is still pending. Check its status before paying again.', reference }, 409);
@@ -136,6 +137,7 @@ export async function initializeVendorSubscription(input: {
     }
     if (data.status === 'success') return billingJson({ reference: data.payment_reference, alreadyPaid: true, status: 'success' });
     if (data.status === 'pending' && data.provider_checkout_initialized_at) {
+      if (Number(data.amount) !== input.acceptedPrice) return billingJson({ error: 'Review your earlier payment amount before resuming checkout.' }, 409);
       const authorizationUrl = await readHostedRegistrationCheckout(admin, data.id);
       if (authorizationUrl) return billingJson({ reference: data.payment_reference, authorizationUrl, status: 'pending' });
       return billingJson({ error: 'A checkout is already open. Check its status before paying again.', reference: data.payment_reference }, 409);

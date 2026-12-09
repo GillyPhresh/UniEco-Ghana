@@ -512,6 +512,8 @@ export const ADMIN_NAV_GROUPS = [
     label: 'Marketplace',
     items: [
       { label: 'Businesses', href: '/admin/businesses', icon: 'Store' },
+      { label: 'Seller verification', href: '/admin/verification/vendors', icon: 'StoreCheck' },
+      { label: 'Seller subscriptions', href: '/admin/subscriptions', icon: 'CreditCard' },
       { label: 'Events', href: '/admin/events', icon: 'CalendarDays' },
       { label: 'Categories', href: '/admin/categories', icon: 'FolderTree' },
       { label: 'Orders', href: '/admin/orders', icon: 'ShoppingBag' },
@@ -523,7 +525,6 @@ export const ADMIN_NAV_GROUPS = [
     label: 'Finance & Growth',
     items: [
       { label: 'Financial Overview', href: '/admin/financial', icon: 'Wallet' },
-      { label: 'Subscriptions', href: '/admin/subscriptions', icon: 'CreditCard' },
       { label: 'Payments', href: '/admin/payments', icon: 'CreditCard' },
       { label: 'Refunds', href: '/admin/refunds', icon: 'RotateCcw' },
       { label: 'Invoices', href: '/admin/invoices', icon: 'Receipt' },
@@ -537,7 +538,6 @@ export const ADMIN_NAV_GROUPS = [
     label: 'Review & Safety',
     items: [
       { label: 'Students', href: '/admin/verification/students', icon: 'UserCheck' },
-      { label: 'Vendors', href: '/admin/verification/vendors', icon: 'StoreCheck' },
       { label: 'Moderation', href: '/admin/moderation', icon: 'Flag' },
       { label: 'Campus Posts', href: '/admin/community-posts', icon: 'Flag' },
       { label: 'Trust & Safety Cases', href: '/admin/trust-safety', icon: 'ShieldAlert' },

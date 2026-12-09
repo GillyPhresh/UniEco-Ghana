@@ -7,7 +7,7 @@ const actor = { id: '10000000-0000-4000-8000-000000000001', email: 'vendor@examp
 const vendorId = '20000000-0000-4000-8000-000000000001';
 const firstId = '30000000-0000-4000-8000-000000000001';
 const payment = { id: firstId, user_id: actor.id, vendor_id: vendorId, payment_type: 'subscription',
-  payment_reference: 'PAY-invoice-first', amount: 20, currency: 'GHS', status: 'initiated', provider: 'paystack',
+  payment_reference: 'PAY-invoice-first', amount: 10, currency: 'GHS', status: 'initiated', provider: 'paystack',
   provider_checkout_initialized_at: null };
 const checkoutUrl = 'https://checkout.paystack.com/checkout-test';
 
@@ -78,16 +78,16 @@ function fixture(overrides = {}) {
     },
   });
   const server = load('lib/payments/vendor-subscription.server.ts');
-  const initialize = input => server.initializeVendorSubscription({ admin, caller, vendorId, actor, acceptedPrice: 20, checkoutVersion: null,
+  const initialize = input => server.initializeVendorSubscription({ admin, caller, vendorId, actor, acceptedPrice: 10, checkoutVersion: null,
     requestUrl: 'https://www.uniecoghana.com/api/payments/paystack/initialize', ...input });
   return { admin, caller, server, initialize, calls, intent: () => initializedIntent };
 }
 
 test('plan prices require verified student eligibility, and stale coverage is not active', () => {
   const model = testModules()('lib/payments/vendor-subscription.ts');
-  assert.equal(model.vendorSubscriptionPlans[model.vendorSubscriptionPlan(true, 'student_vendor', true)].price, 20);
+  assert.equal(model.vendorSubscriptionPlans[model.vendorSubscriptionPlan(true, 'student_vendor', true)].price, 10);
   for (const [flag, role, verified] of [[true, 'student_vendor', false], [true, 'external_vendor', true], [false, 'student_vendor', true]]) {
-    assert.equal(model.vendorSubscriptionPlans[model.vendorSubscriptionPlan(flag, role, verified)].price, 50);
+    assert.equal(model.vendorSubscriptionPlans[model.vendorSubscriptionPlan(flag, role, verified)].price, 10);
   }
   assert.equal(model.vendorSubscriptionCoverage('active', '2026-11-18T12:00:00Z', Date.parse('2026-11-18T12:00:00Z')), 'expired');
   assert.equal(model.vendorSubscriptionCoverage('active', '2026-11-19T12:00:00Z', Date.parse('2026-11-18T12:00:00Z')), 'active');
@@ -104,7 +104,7 @@ test('billing snapshot is private, quotes the correct rate, and reads nothing fo
   const response = await vendor.server.getVendorSubscriptionSnapshot(vendor.caller, actor.id, vendorId);
   assert.equal(response.headers.get('cache-control'), 'private, no-store');
   const data = await response.json();
-  assert.equal(data.price, 50);
+  assert.equal(data.price, 10);
   assert.equal(data.paystackAvailable, false);
   assert.equal(data.openPayment.canResume, false);
   assert.doesNotMatch(JSON.stringify(data), /vendor@example\.test|authorization_url|supported_methods/);
@@ -119,7 +119,7 @@ test('two subscription starts for the same ledger version reserve the same one-t
   assert.equal(env.intent().p_idempotency_key, otherTab.intent().p_idempotency_key);
   assert.equal(env.intent().p_auto_renew, false);
   const provider = env.calls.find(call => call.providerInit).providerInit;
-  assert.equal(provider.amountGhs, 20);
+  assert.equal(provider.amountGhs, 10);
   assert.equal(provider.reference, payment.payment_reference);
   assert.equal(provider.callbackUrl, 'https://www.uniecoghana.com/payments/callback?flow=subscription');
   assert.equal(env.calls.find(call => call.saved)?.saved, payment.id);
@@ -127,8 +127,8 @@ test('two subscription starts for the same ledger version reserve the same one-t
 });
 
 test('stale checkout versions and changed prices cannot start a provider charge', async () => {
-  for (const env of [fixture({ latest: payment }), fixture({ verified: false })]) {
-    assert.equal((await env.initialize()).status, 409);
+  for (const [env,input] of [[fixture({ latest: payment }),{}], [fixture(),{acceptedPrice:20}]]) {
+    assert.equal((await env.initialize(input)).status, 409);
     assert.equal(env.intent(), undefined);
     assert.equal(env.calls.some(call => call.providerInit), false);
   }
@@ -171,6 +171,13 @@ test('provider-confirmed not-found can only retry the original uninitialized ref
   const alreadyOpened = fixture({ open: [{ ...payment, provider_checkout_initialized_at: '2026-11-18T12:00:00Z' }], verify });
   assert.equal((await alreadyOpened.initialize()).status, 409);
   assert.equal(alreadyOpened.calls.some(call => call.providerInit), false);
+});
+
+test('a legacy pending checkout must be resumed at its explicitly displayed price', async () => {
+  const env = fixture({open:[{...payment,status:'pending',amount:50}],verify:{status:'pending'},hosted:checkoutUrl});
+  assert.equal((await env.initialize()).status,409);
+  assert.equal((await env.initialize({acceptedPrice:50})).status,200);
+  assert.equal(env.calls.some(call=>call.providerInit),false);
 });
 
 test('verified Paystack renewals extend existing coverage and write the subscription invoice', async () => {

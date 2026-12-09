@@ -50,7 +50,7 @@ export async function searchMarketplaceShops(params: ShopFilters & { nearby?: bo
   const { start, end } = catalogRange(params.offset, params.limit);
   const term = normalizeSearchTerm(params.query || '');
   let query = supabase.from('vendors').select(`
-    ${VENDOR_SUMMARY_FIELDS}, cover_image_url, location_public_visibility, location_verification_status,
+    ${VENDOR_SUMMARY_FIELDS}, seller_plan_badge, cover_image_url, location_public_visibility, location_verification_status,
     university:universities(id,name,short_name),
     businesses${params.category ? '!inner' : ''}(category),
     gallery:business_gallery(image_url)

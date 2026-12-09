@@ -199,7 +199,7 @@ export async function getVendorBySlug(slug: string) {
   const { data } = await supabase
     .from('vendors')
     .select(`
-      *,
+      *, seller_plan_badge,
       university:universities(*)
     `)
     .eq('business_slug', slug)
