@@ -20,6 +20,6 @@ for(const [name,enabled,eligible,expected] of [['disabled',false,true,0],['suppr
  vm.runInNewContext(source,{Deno:{serve:f=>handler=f,env:{get:k=>k==='UNIECO_ENABLE_PROMOTIONS'?String(enabled):'mock'}},crypto:webcrypto,TextEncoder,Request,Response,AbortSignal,requireInternalRequest:()=>null,outboundProvidersEnabled:()=>true,createClient:()=>db,fetch:async(u,o)=>{sent.push(JSON.parse(o.body));return Response.json({id:'mock-receipt'});}});
  const res=await handler(new Request('https://example.invalid',{method:'POST',body:JSON.stringify({op:'promotion',actor:'test',address:'tester@example.invalid',subject:'Campus events',promotionBody:'unused',body:'Explore campus events this week.'})}));
  assert.equal(sent.length,expected);
- if(expected){assert.deepEqual(sent[0].to,['tester@example.invalid']);assert.match(sent[0].text,/invite#stop=/);assert.equal(saved.state,'Accepted');}else assert.equal(res.status,enabled?200:503);
+ if(expected){assert.deepEqual(sent[0].to,['tester@example.invalid']);assert.match(sent[0].text,/invite#stop=/);assert.match(sent[0].html,/<!doctype html>/i);assert.match(sent[0].html,/Stop these emails/);assert.equal(saved.state,'Accepted');}else assert.equal(res.status,enabled?200:503);
  });
 }
