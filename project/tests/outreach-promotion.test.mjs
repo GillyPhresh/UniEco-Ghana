@@ -4,6 +4,14 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import {readFileSync} from 'node:fs';
 import {webcrypto} from 'node:crypto';
+for(const eligible of [false,true])test('partnership send with eligible listing: '+eligible,async()=>{
+ let handler,calls=0;
+ const approved={address:'partner@example.invalid',subject:'Campus workshops',body:'May we share your upcoming workshop?'};
+ const db={rpc:async(name)=>{assert.equal(name,'claim_partner_email');return {data:eligible?approved:null};},from:()=>({update:()=>({eq:async()=>({})})})};
+ vm.runInNewContext(source,{Deno:{serve:f=>handler=f,env:{get:()=>'mock'}},crypto:webcrypto,TextEncoder,Response,AbortSignal,requireInternalRequest:()=>null,outboundProvidersEnabled:()=>true,createClient:()=>db,fetch:async(_,opts)=>{calls++;const m=JSON.parse(opts.body);assert.deepEqual(m.to,[approved.address]);assert.equal(m.text,approved.body);return Response.json({id:'mock'});}});
+ const result=await handler(new Request('https://example.invalid',{method:'POST',body:JSON.stringify({op:'partner',val:'https://example.invalid/partners',actor:'test',...approved})}));
+ assert.equal(calls,eligible?1:0);assert.equal(result.status,eligible?200:409);if(eligible)assert.equal((await result.json()).status,'Accepted');
+});
 const source=ts.transpile(readFileSync(new URL('../supabase/functions/outreach-invitation/index.ts',import.meta.url),'utf8').replace(/^import .*;$/gm,''),{target:ts.ScriptTarget.ES2022});
 for(const [name,enabled,eligible,expected] of [['disabled',false,true,0],['suppressed',true,false,0],['approved test recipient',true,true,1]]){
  test(name,async()=>{

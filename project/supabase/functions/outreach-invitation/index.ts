@@ -10,6 +10,19 @@ Deno.serve(async req=>{
  const db=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
  const step=async(action:string,value:string,h='',s='')=>{const r=await db.rpc('invitation_transition',{op:action,val:value,h,s,actor_id:actor||null,opt_in:optIn===true});if(r.error)throw Error('Action unavailable');return r.data;};
  try{
+ if(op==='partner'){
+ const key=Deno.env.get('RESEND_API_KEY');
+ if(!outboundProvidersEnabled()||!key)return Response.json({error:'Provider unavailable'},{status:503});
+ const {data:item,error}=await db.rpc('claim_partner_email',{actor,listing:val,expected_address:address,expected_subject:subject,expected_body:promotionBody});
+ if(error||!item)return Response.json({error:'Listing unavailable or already handled'},{status:409});
+ let state='Unconfirmed',receipt=null;
+ try{const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json','Idempotency-Key':'partner-'+await digest(val)},body:JSON.stringify({from:'UniEco Ghana <info@uniecoghana.com>',reply_to:'info@uniecoghana.com',to:[item.address],subject:item.subject,text:item.body}),signal:AbortSignal.timeout(12000)});
+ const result=await response.json();if(response.ok&&result.id){state='Accepted';receipt=result.id;}else if(response.status>=400&&response.status<500)state='Rejected';
+ }catch{/* Never retry an uncertain delivery automatically. */}
+ const saved=await db.from('outreach_partners').update({email_state:state,email_receipt:receipt,...(receipt?{reviewed_at:new Date().toISOString()}:{})}).eq('url',val);
+ if(saved.error)throw saved.error;
+ return Response.json({status:state});
+ }
  if(op==='stop'){
  const hash=await digest(val);
  const {data,error}=await db.from('outreach_promotions').select('address').eq('unsubscribe_hash',hash).maybeSingle();
