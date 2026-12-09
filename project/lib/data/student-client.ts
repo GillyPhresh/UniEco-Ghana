@@ -218,6 +218,7 @@ export async function getNotifications(limit = 20) {
   const { data } = await supabase
     .from('notifications')
     .select('*')
+    .eq('activity_section','bell')
     .order('created_at', { ascending: false })
     .limit(limit);
   return data || [];
@@ -227,6 +228,7 @@ export async function getUnreadNotificationCount(): Promise<number> {
   const { count } = await supabase
     .from('notifications')
     .select('*', { count: 'exact', head: true })
+    .eq('activity_section','bell')
     .eq('is_read', false);
   return count || 0;
 }

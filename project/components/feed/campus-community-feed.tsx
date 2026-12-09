@@ -2,6 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import {SectionBadge} from '@/components/notifications/section-badge';
 import { PullToRefresh } from '@/components/pwa/pull-to-refresh';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
@@ -219,7 +220,7 @@ function FeedPostLocation({ onChange }: { onChange: (id: string | null) => void 
 function FeedRailLink({ href, icon: Icon, current = false, children }: { href: string; icon: LucideIcon; current?: boolean; children: ReactNode }) {
   return (
     <Link href={href} aria-current={current ? 'page' : undefined} className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring ${current ? 'font-bold' : 'font-medium'}`}>
-      <Icon className="h-[22px] w-[22px] shrink-0" strokeWidth={1.8} fill={current ? 'currentColor' : 'none'} aria-hidden="true" />{children}
+      <Icon className="h-[22px] w-[22px] shrink-0" strokeWidth={1.8} fill={current ? 'currentColor' : 'none'} aria-hidden="true" />{children}<SectionBadge href={href}/>
     </Link>
   );
 }

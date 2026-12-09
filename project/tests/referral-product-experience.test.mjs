@@ -80,7 +80,7 @@ test('unpaid registration reminders open direct Paystack checkout and preserve v
 test('admin broadcasts carry one actionable destination across every channel', () => {
   const migration = read('supabase/migrations/20261029090000_0152_notification_destination_links.sql');
   const broadcasts = read('app/admin/broadcasts/page.tsx');
-  const notifications = read('app/dashboard/notifications/page.tsx');
+  const notifications = read('components/notifications/activity-inbox.tsx');
 
   assert.match(migration, /target_filters ->> 'action_url'/);
   assert.match(migration, /enqueue_trusted_communication_event/);

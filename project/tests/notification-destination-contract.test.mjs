@@ -19,7 +19,7 @@ test('email destinations are canonical, same-origin, and safe for email clients'
 
 test('push and in-app clicks share the same trusted destination contract', () => {
   const push = read('supabase/functions/send-push/index.ts');
-  const page = read('app/dashboard/notifications/page.tsx');
+  const page = read('components/notifications/activity-inbox.tsx');
   const serviceWorker = read('public/sw.js');
   assert.match(push, /url: normalizePushActionUrl\(actionUrl, eventType\)/);
   assert.match(push, /eventType === "registration_payment_required"/);

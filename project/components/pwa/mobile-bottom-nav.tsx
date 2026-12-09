@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth/auth-context';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { getPublicAvatarUrl } from '@/lib/storage/avatar-url';
+import {SectionBadge} from '@/components/notifications/section-badge';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Home', icon: Home, sections: ['/community'] },
@@ -60,6 +61,7 @@ export function MobileBottomNav({ inbox = false }: { inbox?: boolean } = {}) {
                   <AvatarFallback className="bg-muted text-xs font-bold">{user.profile?.full_name?.trim().slice(0,1).toUpperCase() || <User size={16}/>}</AvatarFallback>
                 </Avatar> : <Icon aria-hidden="true" className="h-[23px] w-[23px]" strokeWidth={isActive ? 2.6 : 1.8} fill={isActive && item.href === '/' ? 'currentColor' : 'none'} />}
               </span>
+              <span className="absolute left-1/2 top-0.5 ml-1"><SectionBadge href={item.href}/></span>
               <span className="whitespace-nowrap text-[10px] font-medium leading-none">{item.label}</span>
             </Link>
           );

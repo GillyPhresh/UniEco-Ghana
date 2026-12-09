@@ -58,8 +58,8 @@ test('chat and bell use distinct counts and bell history excludes chat alerts', 
   const header = read('components/layout/site-header.tsx');
   assert.match(header, /label="Messages" icon=\{MessageSquare\} count=\{unread\.messages\}/);
   assert.match(header, /label="Notifications" icon=\{Bell\} count=\{unread\.notifications\}/);
-  const page = read('app/dashboard/notifications/page.tsx');
-  assert.match(page, /getNotifications\(100, undefined, false, showPaymentReminders, false\)/);
-  assert.match(page, /getUnreadCountsByCategory\(showPaymentReminders, false\)/);
+  const page = read('components/notifications/activity-inbox.tsx');
+  assert.match(page, /getNotifications\(100, undefined, false, showPaymentReminders, false, section\)/);
+  assert.match(page, /getUnreadCountsByCategory\(showPaymentReminders, false, section\)/);
   assert.match(page, /filter\(c => c\.key !== 'messages'\)/);
 });

@@ -7,7 +7,7 @@
  */
 
 import { supabase } from '@/lib/supabase/client';
-import { announceUnreadChange, nonChatNotificationTypes } from '@/lib/notifications/unread-events';
+import { announceUnreadChange } from '@/lib/notifications/unread-events';
 import type {
   ConversationWithDetails,
   MessageWithMeta,
@@ -314,6 +314,7 @@ export async function getNotifications(
   unreadOnly = false,
   includeRegistrationReminders = true,
   includeMessages = true,
+  section = 'bell',
 ): Promise<NotificationWithMeta[]> {
   let query = supabase
     .from('notifications')
@@ -327,8 +328,8 @@ export async function getNotifications(
   if (unreadOnly) {
     query = query.eq('is_read', false);
   }
-  if (!includeRegistrationReminders) query = query.neq('type', 'registration_payment_required');
-  if (!includeMessages) query = query.neq('category', 'messages').or(nonChatNotificationTypes);
+  if (!includeRegistrationReminders) query = query.or('type.is.null,type.neq.registration_payment_required');
+  if (!includeMessages) query = query.eq('activity_section', section);
 
   const { data } = await query;
   return (data || []) as NotificationWithMeta[];
@@ -344,13 +345,13 @@ export async function getUnreadNotificationCount(includeRegistrationReminders = 
   return count || 0;
 }
 
-export async function getUnreadCountsByCategory(includeRegistrationReminders = true, includeMessages = true): Promise<Record<string, number>> {
+export async function getUnreadCountsByCategory(includeRegistrationReminders = true, includeMessages = true, section = 'bell'): Promise<Record<string, number>> {
   let query = supabase
     .from('notifications')
     .select('category')
     .eq('is_read', false);
-  if (!includeRegistrationReminders) query = query.neq('type', 'registration_payment_required');
-  if (!includeMessages) query = query.neq('category', 'messages').or(nonChatNotificationTypes);
+  if (!includeRegistrationReminders) query = query.or('type.is.null,type.neq.registration_payment_required');
+  if (!includeMessages) query = query.eq('activity_section', section);
   const { data } = await query;
 
   if (!data) return {};

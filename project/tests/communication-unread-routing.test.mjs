@@ -23,13 +23,16 @@ const rows = {
 
 function client(error = null) {
   const calls = [];
-  return { calls, supabase: { from: table => {
+  return { calls, supabase: { rpc:async(name,args)=>{
+    assert.equal(name,'my_activity_counts');
+    return {error,data:{bell:args.include_reminders?3:2,updates:4,shop:1,account:2,home:1}};
+  },from: table => {
     const filters = []; let head = false;
     const query = {
       select: (columns, options) => { calls.push({ table, columns, options }); head = Boolean(options?.head); return query; },
-      eq: (key, value) => { filters.push(row => row[key] === value); return query; },
+      eq: (key, value) => { filters.push(row => key==='activity_section' ? (row.category==='messages'||['message','new_message'].includes(row.type)?'messages':'bell')===value : row[key] === value); return query; },
       neq: (key, value) => { filters.push(row => row[key] !== value); return query; },
-      or: value => { assert.equal(value, 'type.is.null,type.not.in.(message,new_message)'); filters.push(row => row.type == null || !['message', 'new_message'].includes(row.type)); return query; },
+      or: value => { assert.equal(value, 'type.is.null,type.neq.registration_payment_required'); filters.push(row => row.type!=='registration_payment_required'); return query; },
       order: () => query, limit: () => query,
       then: (resolve, reject) => { const selected = rows[table].filter(row => filters.every(filter => filter(row))); return Promise.resolve({ count: selected.length, data: head ? null : selected, error }).then(resolve, reject); },
     };
@@ -40,8 +43,8 @@ function client(error = null) {
 test('chat badges count own unread undeleted messages; bells retain null-type and support alerts but exclude chat', async () => {
   const fake = client();
   const { getHeaderUnreadCounts } = testModules({ '@/lib/supabase/client': fake })('lib/data/header-unread.ts');
-  assert.deepEqual(await getHeaderUnreadCounts(user, false), { messages: 1, notifications: 2 });
-  assert.deepEqual(await getHeaderUnreadCounts(user, true), { messages: 1, notifications: 3 });
+  assert.deepEqual(await getHeaderUnreadCounts(user, false), { messages: 1, notifications: 2,updates:4,shop:1,account:2,home:1,mate:0 });
+  assert.deepEqual(await getHeaderUnreadCounts(user, true), { messages: 1, notifications: 3,updates:4,shop:1,account:2,home:1,mate:0 });
   for (const call of fake.calls) { assert.equal(call.columns, 'id'); assert.deepEqual(call.options, { head: true, count: 'exact' }); }
 });
 

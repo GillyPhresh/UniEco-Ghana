@@ -4,7 +4,9 @@ import { publicDisplayName } from '@/lib/community/public-display-name';
 
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter,usePathname } from 'next/navigation';
+import {SectionBadge} from '@/components/notifications/section-badge';
+import {navigationSection,sectionNames} from '@/lib/notifications/sections';
 import {
   Award,
   Bell,
@@ -72,6 +74,7 @@ export function SiteHeader({ feedNavigation }: { feedNavigation?: ReactNode } = 
     : registrationAccess?.can_student_referral ? '/dashboard/referrals' : null;
   const { installed, installApp } = useInstallPrompt();
   const router = useRouter();
+  const section=navigationSection(usePathname());
   const unread = useCommunicationUnread(user?.id, showPaymentReminders);
 
   useEffect(() => {
@@ -120,7 +123,7 @@ export function SiteHeader({ feedNavigation }: { feedNavigation?: ReactNode } = 
           {networkLinks.map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href} className="flex min-w-[4rem] flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 py-1.5 text-[11px] font-medium text-muted-foreground transition-colors duration-100 hover:bg-muted">
               <Icon className="h-[18px] w-[18px]" />
-              <span>{label}</span>
+              <span>{label} <SectionBadge href={href}/></span>
             </Link>
           ))}
         </nav>}
@@ -145,10 +148,12 @@ export function SiteHeader({ feedNavigation }: { feedNavigation?: ReactNode } = 
                       <AvatarImage src={getPublicAvatarUrl(user.profile?.avatar_url)} alt={publicName} />
                       <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">{initials}</AvatarFallback>
                     </Avatar>
+                    <SectionBadge href="/dashboard"/>
                     <span className="hidden max-w-24 truncate text-sm font-semibold text-foreground xl:inline">{publicName.split(' ')[0]}</span>
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-60">
+                  <DropdownMenuItem asChild><Link href="/dashboard/activity/account">Account activity <SectionBadge href="/dashboard"/></Link></DropdownMenuItem>
                   <DropdownMenuLabel>
                     <div className="flex flex-col gap-1">
                       <span className="text-sm font-semibold">{publicName}</span>
@@ -212,7 +217,7 @@ export function SiteHeader({ feedNavigation }: { feedNavigation?: ReactNode } = 
                   <AnimatePresence>
                     {networkLinks.map(({ href, label, icon: Icon }, index) => (
                       <motion.div key={href} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: index * 0.04 }}>
-                        <SheetClose asChild><Link href={href} className="flex items-center gap-3 rounded-lg px-4 py-3 text-base font-semibold text-foreground/80 transition-colors hover:bg-muted hover:text-primary"><Icon className="h-5 w-5 text-primary" />{label}</Link></SheetClose>
+                        <SheetClose asChild><Link href={href} className="flex items-center gap-3 rounded-lg px-4 py-3 text-base font-semibold text-foreground/80 transition-colors hover:bg-muted hover:text-primary"><Icon className="h-5 w-5 text-primary" />{label}<SectionBadge href={href}/></Link></SheetClose>
                       </motion.div>
                     ))}
                   </AnimatePresence>
@@ -239,6 +244,7 @@ export function SiteHeader({ feedNavigation }: { feedNavigation?: ReactNode } = 
         </div>
       </div>
       {!isFeedHeader && <div className="ghana-stripe h-[3px] w-full" aria-hidden="true" />}
+      {section && user && (unread[section]??0)>0 && <Link className="block border-t bg-card px-4 py-2 text-center text-sm font-semibold text-primary" href={'/dashboard/activity/'+section}>{sectionNames[section]} · {unread[section]} unread — View</Link>}
     </header>
   );
 }
