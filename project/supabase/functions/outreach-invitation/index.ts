@@ -6,10 +6,29 @@ const digest=async(s:string)=>Array.from(new Uint8Array(await crypto.subtle.dige
 Deno.serve(async req=>{
  const denied=requireInternalRequest(req);if(denied)return denied;
  if(req.method!=='POST')return new Response(null,{status:405});
- const {op,val,actor,optIn}=await req.json();
+ const {op,val,actor,optIn,address,subject,body:promotionBody}=await req.json();
  const db=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
  const step=async(action:string,value:string,h='',s='')=>{const r=await db.rpc('invitation_transition',{op:action,val:value,h,s,actor_id:actor||null,opt_in:optIn===true});if(r.error)throw Error('Action unavailable');return r.data;};
  try{
+ if(op==='stop'){
+ const hash=await digest(val);
+ const {data,error}=await db.from('outreach_promotions').select('address').eq('unsubscribe_hash',hash).maybeSingle();
+ if(error)throw error;
+ if(data){const res=await db.from('outreach_invites').select('stop_hash').eq('address',data.address).single();if(res.error)throw res.error;await step('stop',res.data.stop_hash);return Response.json({ok:true});}
+ }
+ if(op==='promotion'){
+ const key=Deno.env.get('RESEND_API_KEY');
+ if(!outboundProvidersEnabled()||Deno.env.get('UNIECO_ENABLE_PROMOTIONS')!=='true'||!key)return Response.json({error:'Promotions disabled'},{status:503});
+ const stop=token();
+ const {data:id,error}=await db.rpc('claim_outreach_promotion',{admin_id:actor,recipient:address,title:subject,message:promotionBody,stop_hash:await digest(stop)});
+ if(error)throw error;if(!id)return Response.json({status:'Skipped'});
+ let state='Unconfirmed',receipt=null;
+ try{const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json','Idempotency-Key':'promotion-'+id},body:JSON.stringify({from:'UniEco Ghana <info@uniecoghana.com>',to:[address],subject,text:promotionBody+'\n\nUniEco Ghana · Unsubscribe: https://uniecoghana.com/invite#stop='+stop}),signal:AbortSignal.timeout(12000)});
+ const result=await r.json();if(r.ok&&result.id){state='Accepted';receipt=result.id;}else if(r.status>=400&&r.status<500){state='Rejected';}
+ }catch{/* Ambiguous provider result: never replay automatically. */}
+ const saved=await db.from('outreach_promotions').update({state,receipt}).eq('id',id);if(saved.error)throw saved.error;
+ return Response.json({status:state});
+ }
  if(op==='stop'||op==='confirm'){await step(op,await digest(val));return Response.json({ok:true});}
  if(op!=='request'&&op!=='send')return new Response(null,{status:400});
  const key=Deno.env.get('RESEND_API_KEY');
