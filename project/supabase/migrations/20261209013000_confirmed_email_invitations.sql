@@ -3,7 +3,7 @@ create table public.outreach_invites(address text primary key, confirm_hash text
 alter table public.outreach_invites enable row level security;
 alter table public.outreach_invites add column delivery_stop_hash text unique, add column marketing_opt_in boolean not null default false, add column marketing_confirmed_at timestamptz, add column marketing_unsubscribed_at timestamptz;
 revoke all on public.outreach_invites from public,anon,authenticated;
-create function public.invitation_transition(op text, val text, h text default '', s text default '', actor_id uuid default null, opt_in boolean default false) returns jsonb language plpgsql security definer set search_path=pg_catalog,public as $$
+create function public.invitation_transition(op text, val text, h text, s text, actor_id uuid, opt_in boolean) returns jsonb language plpgsql security definer set search_path=pg_catalog,public as $$
 declare x public.outreach_invites; d public.outreach_desk_drafts; addr text; msg text:='Thank you for requesting a UniEco Ghana invitation. Join at https://uniecoghana.com/signup to discover campus businesses, events and opportunities. You can reply to this email if you need help.';
 begin
 perform pg_advisory_xact_lock(912045871);
@@ -40,6 +40,6 @@ insert into public.outreach_desk_history(actor,action,subject) values(actor_id,o
 else raise exception 'Unknown transition';end if;
 return case when op='claim' then jsonb_build_object('address',x.address,'body',d.body) else '{}'::jsonb end;
 end $$;
-revoke all on function public.invitation_transition(text,text,text,text,uuid) from public,anon,authenticated;
-grant execute on function public.invitation_transition(text,text,text,text,uuid) to service_role;
+revoke all on function public.invitation_transition(text,text,text,text,uuid,boolean) from public,anon,authenticated;
+grant execute on function public.invitation_transition(text,text,text,text,uuid,boolean) to service_role;
 commit;

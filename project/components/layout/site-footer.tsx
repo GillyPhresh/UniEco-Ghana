@@ -25,6 +25,7 @@ export function SiteFooter() {
         <Link href="/updates" className={link}>Updates</Link>
         <a href={`mailto:${businessEmail.support}`} className={link}>Contact UniEco support</a>
         <Link href="/signup" className={link}>Join UniEco</Link>
+        <Link href="/invite" className={link}>Not ready to join? Email me an invitation</Link>
       </nav>
       <details className="group border-y border-border">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">More links &amp; contacts <ChevronDown className="size-4 group-open:rotate-180" aria-hidden="true" /></summary>
