@@ -6,9 +6,9 @@ const digest=async(s:string)=>Array.from(new Uint8Array(await crypto.subtle.dige
 Deno.serve(async req=>{
  const denied=requireInternalRequest(req);if(denied)return denied;
  if(req.method!=='POST')return new Response(null,{status:405});
- const {op,val,actor}=await req.json();
+ const {op,val,actor,optIn}=await req.json();
  const db=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
- const step=async(action:string,value:string,h='',s='')=>{const r=await db.rpc('invitation_transition',{op:action,val:value,h,s,actor_id:actor||null});if(r.error)throw Error('Action unavailable');return r.data;};
+ const step=async(action:string,value:string,h='',s='')=>{const r=await db.rpc('invitation_transition',{op:action,val:value,h,s,actor_id:actor||null,opt_in:optIn===true});if(r.error)throw Error('Action unavailable');return r.data;};
  try{
  if(op==='stop'||op==='confirm'){await step(op,await digest(val));return Response.json({ok:true});}
  if(op!=='request'&&op!=='send')return new Response(null,{status:400});

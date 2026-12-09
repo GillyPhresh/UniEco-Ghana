@@ -1,9 +1,9 @@
 begin;
 create table public.outreach_invites(address text primary key, confirm_hash text unique not null, stop_hash text unique not null, requested timestamptz not null default now(), confirmed timestamptz, draft uuid unique references public.outreach_desk_drafts, receipt text);
 alter table public.outreach_invites enable row level security;
-alter table public.outreach_invites add column delivery_stop_hash text unique;
+alter table public.outreach_invites add column delivery_stop_hash text unique, add column marketing_opt_in boolean not null default false, add column marketing_confirmed_at timestamptz, add column marketing_unsubscribed_at timestamptz;
 revoke all on public.outreach_invites from public,anon,authenticated;
-create function public.invitation_transition(op text, val text, h text default '', s text default '', actor_id uuid default null) returns jsonb language plpgsql security definer set search_path=pg_catalog,public as $$
+create function public.invitation_transition(op text, val text, h text default '', s text default '', actor_id uuid default null, opt_in boolean default false) returns jsonb language plpgsql security definer set search_path=pg_catalog,public as $$
 declare x public.outreach_invites; d public.outreach_desk_drafts; addr text; msg text:='Thank you for requesting a UniEco Ghana invitation. Join at https://uniecoghana.com/signup to discover campus businesses, events and opportunities. You can reply to this email if you need help.';
 begin
 perform pg_advisory_xact_lock(912045871);
@@ -11,7 +11,7 @@ if op='request' then
 addr:=lower(trim(val));
 if length(addr)>254 or addr!~'^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$' or h!~'^[a-f0-9]{64}$' or s!~'^[a-f0-9]{64}$' then raise exception 'Invalid request'; end if;
 if exists(select from public.outreach_desk_stops where address=addr) or exists(select from public.profiles where lower(email)=addr) or (select count(*) from public.outreach_invites where requested>now()-interval '1 day')>=20 then return '{}'; end if;
-insert into public.outreach_invites(address,confirm_hash,stop_hash) values(addr,h,s) on conflict(address) do update set requested=now(),confirm_hash=h,stop_hash=s where outreach_invites.confirmed is null and outreach_invites.requested<now()-interval '1 day' returning * into x;
+insert into public.outreach_invites(address,confirm_hash,stop_hash,marketing_opt_in) values(addr,h,s,opt_in) on conflict(address) do update set requested=now(),confirm_hash=h,stop_hash=s,marketing_opt_in=opt_in where outreach_invites.confirmed is null and outreach_invites.requested<now()-interval '1 day' returning * into x;
 if not found then return '{}'; end if;
 return jsonb_build_object('address',addr);
 end if;
@@ -20,13 +20,14 @@ else select * into x from public.outreach_invites where draft=val::uuid; end if;
 if not found then raise exception 'Invitation unavailable'; end if;
 perform pg_advisory_xact_lock(hashtextextended(x.address,0));
 if op='stop' then insert into public.outreach_desk_stops values(x.address) on conflict do nothing;
+update public.outreach_invites set marketing_unsubscribed_at=now() where address=x.address and marketing_opt_in;
 update public.outreach_desk_drafts set state='blocked' where address=x.address and state in ('approved','pending');return '{}';end if;
 if exists(select from public.outreach_desk_stops where address=x.address) then raise exception 'Contact opted out'; end if;
 if op='confirm' then
 if x.confirmed is not null then return '{}'; end if;
 if now()>x.requested+interval '24 hours' then raise exception 'Confirmation expired'; end if;
 insert into public.outreach_desk_drafts(address,channel,evidence,body) values(x.address,'Email','Confirmed website invitation request · '||now()::text,msg) returning * into d;
-update public.outreach_invites set confirmed=now(),draft=d.id where address=x.address;
+update public.outreach_invites set confirmed=now(),draft=d.id,marketing_confirmed_at=case when marketing_opt_in then now() end where address=x.address;
 elsif op in ('claim','accepted','uncertain') then
 if not exists(select from public.profiles p join public.user_roles r on r.id=p.role_id where p.id=actor_id and p.is_active and p.status='active' and r.name='super_admin') then raise insufficient_privilege; end if;
 if op='claim' then
