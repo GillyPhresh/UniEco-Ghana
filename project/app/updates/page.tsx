@@ -35,6 +35,7 @@ export default async function UpdatesPage() {
     <main id="main-content" className="newsroom min-h-[65vh] bg-background text-foreground">
       <div className="mx-auto w-full max-w-[80rem] px-4 pb-12 sm:px-6 lg:px-10">
         <CampusUpdates initialItems={initialItems} wire={wire} asOf={Date.now()} />
+        <Link href="/invite" className="inline-flex min-h-11 items-center p-2 font-semibold text-primary underline">Email me a UniEco Ghana invitation</Link>
         <Link href="/updates/daily" className="inline-flex min-h-11 items-center font-semibold underline">Read and share the Across Ghana daily brief</Link>
       </div>
     </main>
