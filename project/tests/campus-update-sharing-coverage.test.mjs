@@ -20,7 +20,10 @@ test('newsroom search tokens cannot introduce a PostgREST operator and lead artw
   assert.match(photo, /api\/campus-feed\/alert-card\?id=/);
   assert.match(photo, /&format=photo/);
   assert.doesNotMatch(photo, /newsroomCampusArt|Campus file photo/);
-  assert.match(photo, /loading=\{priority \? 'eager' : 'lazy'\}/);
+  assert.match(photo, /response\.status === 204 \|\| response\.status === 404 \|\| response\.status === 422/);
+  assert.match(photo, /response\.status === 429 \|\| response\.status >= 500/);
+  assert.match(photo, /photoLoadQueue\.shift\(\)/);
+  assert.match(photo, /<img src=\{current\.url\}/);
   assert.match(photo, /fetchPriority=\{priority \? 'high' : 'auto'\}/);
   assert.match(feed, /query\.or\(/);
   assert.doesNotMatch(feed, /sticky top-/);
