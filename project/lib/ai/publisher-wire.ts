@@ -25,7 +25,8 @@ const feedImageHosts:Record<string,readonly string[]> = {
   'BBC Science':['ichef.bbci.co.uk'],'Methodist University Ghana':['mug.edu.gh'], '3News':['media.3news.com','3news.com'], 'BBC News':['ichef.bbci.co.uk'],
   'MyJoyOnline':['myjoyonline.com'], 'Opportunities for Youth':['opportunitiesforyouth.org'], 'DAAD Ghana':['daad-ghana.org'],
 };
-const horizon = 48*3600_000;
+const horizon = 72*3600_000;
+const globalAudienceTopics = /\b(?:ghana|africa|west africa|student|university|universities|college|education|scholarship|research|business|businesses|entrepreneur|startup|small business|sme|jobs?|employment|skills|technology|artificial intelligence|ai|innovation|trade|economy|agriculture|climate|energy|public health|healthcare|fintech|policy)\b/i;
 export function parseWire(xml:string,spec:typeof wires[number]): WireItem[] {
   if(/<!DOCTYPE|<!ENTITY/i.test(xml)) return [];
   const $=load(xml,{xmlMode:true});
@@ -61,6 +62,10 @@ export function parseWire(xml:string,spec:typeof wires[number]): WireItem[] {
     snippet('script,style,iframe,figure').remove();
     snippet('a').each((_,node)=>{ const a=snippet(node); if(/^(?:read more|continue reading|full story)$/i.test(a.text().trim())) a.remove(); });
     const summary=oneLine(snippet.root().text(),250);
+    // Broad international desks can flood a Ghanaian tertiary feed with
+    // unrelated headlines. Keep stories only when the headline or excerpt
+    // offers a clear education, work, enterprise, research or public-interest link.
+    if(['World','Africa','Science'].includes(desk) && !globalAudienceTopics.test(title+' '+summary))return [];
     return [{title,url:cleanArticleUrl(url).href,published:new Date(time).toISOString(),publisher:spec.publisher,desk,...(thumbnail?{thumbnail}:{}),...(summary && summary!==title?{summary}:{})}];
   });
 }

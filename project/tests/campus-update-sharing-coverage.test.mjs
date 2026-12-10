@@ -20,7 +20,8 @@ test('newsroom search tokens cannot introduce a PostgREST operator and lead artw
   assert.match(photo, /api\/campus-feed\/alert-card\?id=/);
   assert.match(photo, /&format=photo/);
   assert.doesNotMatch(photo, /newsroomCampusArt|Campus file photo/);
-  assert.match(photo, /unoptimized priority/);
+  assert.match(photo, /loading=\{priority \? 'eager' : 'lazy'\}/);
+  assert.match(photo, /fetchPriority=\{priority \? 'high' : 'auto'\}/);
   assert.match(feed, /query\.or\(/);
   assert.doesNotMatch(feed, /sticky top-/);
   assert.match(read('components/pwa/install-prompt.tsx'), /const isReadingUpdates = pathname === '\/updates' \|\| pathname.startsWith\('\/updates\/'\)/);

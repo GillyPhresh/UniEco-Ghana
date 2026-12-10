@@ -15,7 +15,7 @@ const reads = wires.map(source=>unstable_cache(async()=>{
 },['publisher-headline-wire-v6',source.feed],{revalidate:900}));
 export async function getPublisherWire(){
   const groups=await Promise.all(reads.map(read=>read().catch(()=>[])));
-  const news=assembleWire(groups.map(g=>g.filter(x=>x.desk!=='Opportunity reports')),Date.now(),32);
+  const news=assembleWire(groups.map(g=>g.filter(x=>x.desk!=='Opportunity reports')),Date.now(),40);
   const opportunities=assembleWire(groups.map(g=>g.filter(x=>x.desk==='Opportunity reports')),Date.now(),12,14*86400_000);
   const edition=editionRows(Date.now());
   const pinned=new Set(edition.map(row=>articleIdentity(row.url)));

@@ -22,13 +22,20 @@ test('RSS links stay on the publisher and double-encoded headlines display as te
   assert.deepEqual(parseWire(fund,ofy),[]);
   assert.equal(parseWire(fund.replaceAll('winning team','scholarship call'),ofy)[0].desk,'Opportunity reports');
 });
+test('broad global wire desks keep only stories useful to students, workers, or small businesses',()=>{
+  const world=wires.find(source=>source.desk==='World');
+  const item=(title,summary)=>'<item><title>'+title+'</title><link>https://www.bbc.com/news/articles/abc123</link><pubDate>Tue, 8 Dec 2026 08:00:00 GMT</pubDate><description>'+summary+'</description></item>';
+  assert.deepEqual(parseWire('<rss><channel>'+item('A distant political dispute continues','Officials met for talks after a cabinet reshuffle.')+'</channel></rss>',world),[]);
+  const practical=parseWire('<rss><channel>'+item('New scholarship supports African university students','The programme will fund eligible students across Africa.')+'</channel></rss>',world);
+  assert.equal(practical.length,1);
+});
 test('balanced recent edition without stale, duplicate, or future headlines even when a feed fails',()=>{
   const row=(i,age=0)=>({title:'Headline '+i,url:'https://3news.com/'+i,published:new Date(now-age).toISOString(),publisher:'3News',desk:'Ghana'});
   const rows=Array.from({length:21},(_,i)=>row(i));
   const world={...row('world'),publisher:'BBC News'};
-  const edition=assembleWire([rows,[],[world,{...rows[0],url:'https://3news.com/another'},row('expired',49*3600000),row('future',-3600000)]],now);
+  const edition=assembleWire([rows,[],[world,{...rows[0],url:'https://3news.com/another'},row('expired',73*3600000),row('future',-3600000)]],now);
   assert.equal(edition.length,16);assert.equal(edition[1].publisher,'BBC News');assert.equal(new Set(edition.map(x=>x.title)).size,16);
-  assert.deepEqual(assembleWire([[row('expired',49*3600000),row('future',-1)]],now),[]);
+  assert.deepEqual(assembleWire([[row('expired',73*3600000),row('future',-1)]],now),[]);
 });
 test('local and overseas scholarships expire at their advertised date or time',()=>{
   assert.deepEqual(new Set(openOpportunities(now).map(n=>n.scope)),new Set(['Ghana','Abroad']));
