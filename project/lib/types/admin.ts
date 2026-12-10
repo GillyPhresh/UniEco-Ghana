@@ -505,7 +505,6 @@ export const ADMIN_NAV_GROUPS = [
       { label: 'Registration Follow-ups', href: '/admin/registration-alerts', icon: 'UserCheck' },
       { label: 'Universities', href: '/admin/universities', icon: 'GraduationCap' },
       { label: 'University Administrators', href: '/admin/university-administrators', icon: 'UserCheck' },
-      { label: 'My University Admin', href: '/admin/university-admin', icon: 'Award' },
     ],
   },
   {
@@ -564,6 +563,16 @@ export const ADMIN_NAV_GROUPS = [
       { label: 'Roles & Permissions', href: '/admin/roles', icon: 'ShieldCheck' },
       { label: 'Platform Settings', href: '/admin/settings', icon: 'Settings2' },
       { label: 'System Health', href: '/admin/system-health', icon: 'Activity' },
+    ],
+  },
+] as const;
+
+/** The member-facing university-admin workspace is intentionally isolated from the super-admin console. */
+export const UNIVERSITY_ADMIN_NAV_GROUPS = [
+  {
+    label: 'University Admin',
+    items: [
+      { label: 'My University Admin', href: '/admin/university-admin', icon: 'Award' },
     ],
   },
 ] as const;

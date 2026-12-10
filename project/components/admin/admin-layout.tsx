@@ -7,7 +7,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/s
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth/auth-context';
 import { supabase } from '@/lib/supabase/client';
-import { ADMIN_NAV_GROUPS } from '@/lib/types/admin';
+import { ADMIN_NAV_GROUPS, UNIVERSITY_ADMIN_NAV_GROUPS } from '@/lib/types/admin';
 import { isModeratorScopedAdminPath } from '@/lib/auth/admin-route-policy';
 import {
   Activity,
@@ -60,6 +60,11 @@ const ICON_MAP: Record<string, typeof Shield> = {
   Award,
 };
 
+type AdminNavigationGroup = {
+  label: string;
+  items: readonly { label: string; href: string; icon: string }[];
+};
+
 export function AdminRouteGuard({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const pathname = usePathname();
@@ -87,6 +92,7 @@ export function AdminRouteGuard({ children }: { children: React.ReactNode }) {
 
   const moderatorPath = isModeratorScopedAdminPath(pathname);
   const canAccessRoute = user.role === 'super_admin'
+    || (user.role === 'university_admin' && pathname === '/admin/university-admin')
     || (user.role === 'moderator' && (moderatorPath || pathname === '/admin'));
 
   if (!canAccessRoute) {
@@ -161,7 +167,9 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
     return () => { active = false; };
   }, [user?.role]);
 
-  const navGroups = user?.role === 'moderator'
+  const navGroups: readonly AdminNavigationGroup[] = user?.role === 'university_admin'
+    ? UNIVERSITY_ADMIN_NAV_GROUPS
+    : user?.role === 'moderator'
       ? ADMIN_NAV_GROUPS
         .map(group => ({ ...group, items: group.items.filter(item =>
           (item.href === '/admin' && moderatorPermissions.size > 0)

@@ -19,6 +19,7 @@ test('every management navigation destination resolves to a page', () => {
 });
 
 test('university administrators have a separate member workspace, not management-console routes', () => {
+  const types = read('lib/types/admin.ts');
   const middleware = read('lib/supabase/middleware.ts');
   const layout = read('components/admin/admin-layout.tsx');
   const workspace = read('app/university-admin/page.tsx');
@@ -27,6 +28,17 @@ test('university administrators have a separate member workspace, not management
   assert.doesNotMatch(middleware, /isAssignedUniversityAdminRoute/);
   assert.doesNotMatch(layout, /isScopedUniversityAdmin/);
   assert.match(workspace, /UniversityAdminWorkspaceContent/);
+  assert.match(layout, /user\.role === 'university_admin' && pathname === '\/admin\/university-admin'/);
+  assert.match(layout, /user\?\.role === 'university_admin'[\s\S]*?UNIVERSITY_ADMIN_NAV_GROUPS/);
+  assert.match(types, /UNIVERSITY_ADMIN_NAV_GROUPS/);
+  const consoleNavigation = types.split('export const UNIVERSITY_ADMIN_NAV_GROUPS')[0];
+  assert.doesNotMatch(consoleNavigation, /label: 'My University Admin', href: '\/admin\/university-admin'/);
+});
+
+test('management navigation does not expose duplicate destinations', () => {
+  const types = read('lib/types/admin.ts');
+  const hrefs = [...types.matchAll(/href: '([^']+)'/g)].map((match) => match[1]);
+  assert.equal(new Set(hrefs).size, hrefs.length, 'each tool destination should appear once');
 });
 
 test('user search waits for an explicit mobile-friendly search submission', () => {
