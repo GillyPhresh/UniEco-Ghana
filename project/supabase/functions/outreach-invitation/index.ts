@@ -1,4 +1,5 @@
 import { requireInternalRequest } from '../_shared/internal-auth.ts';
+import { labelResendEvent } from '../_shared/outreach-email-status.ts';
 import { outboundProvidersEnabled } from '../_shared/provider-mode.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 const token=()=>crypto.randomUUID()+crypto.randomUUID();
@@ -18,6 +19,34 @@ Deno.serve(async req=>{
  const db=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
  const step=async(action:string,value:string,h='',s='')=>{const r=await db.rpc('invitation_transition',{op:action,val:value,h,s,actor_id:actor||null,opt_in:optIn===true});if(r.error)throw Error('Action unavailable');return r.data;};
  try{
+ if(op==='reconcile'){
+ if(typeof actor!=='string'||! /^[0-9a-f-]{36}$/i.test(actor))return Response.json({error:'Invalid request'},{status:400});
+ const {data:profile,error:profileError}=await db.from('profiles').select('role_id').eq('id',actor).eq('is_active',true).eq('status','active').maybeSingle();
+ if(profileError||!profile)return Response.json({error:'Management access required'},{status:403});
+ const {data:role,error:roleError}=await db.from('user_roles').select('name').eq('id',profile.role_id).maybeSingle();
+ if(roleError||role?.name!=='super_admin')return Response.json({error:'Management access required'},{status:403});
+ const key=Deno.env.get('RESEND_API_KEY');if(!key)return Response.json({error:'Email status unavailable'},{status:503});
+ const {data:rows,error:rowsError}=await db.from('outreach_partners').select('url,email_receipt,email_state')
+ .in('email_state',['Accepted','Sent by Resend','Delivery delayed','Delivered to recipient mail server'])
+ .not('email_receipt','is',null).limit(50);
+ if(rowsError)throw rowsError;
+ let checked=0,delivered=0,notConfirmed=0;
+ for(let offset=0;offset<(rows??[]).length;offset+=5){
+ const batch=rows!.slice(offset,offset+5);
+ await Promise.all(batch.map(async row=>{
+ try{
+ const response=await fetch('https://api.resend.com/emails/'+encodeURIComponent(row.email_receipt!),{headers:{Authorization:'Bearer '+key},signal:AbortSignal.timeout(10000)});
+ if(!response.ok){notConfirmed++;return;}
+ const result=await response.json() as {last_event?:unknown};const label=labelResendEvent(result.last_event);
+ if(!label){notConfirmed++;return;}
+ const {error:updateError}=await db.from('outreach_partners').update({email_state:label,email_last_event:typeof result.last_event==='string'?result.last_event:null,email_checked_at:new Date().toISOString()}).eq('url',row.url).eq('email_receipt',row.email_receipt);
+ if(updateError){notConfirmed++;return;}checked++;
+ if(['Delivered to recipient mail server','Opened','Link clicked'].includes(label))delivered++;
+ }catch{notConfirmed++;}
+ }));
+ }
+ return Response.json({checked,delivered,notConfirmed});
+ }
  if(op==='partner'){
  const key=Deno.env.get('RESEND_API_KEY');
  if(!outboundProvidersEnabled()||!key)return Response.json({error:'Provider unavailable'},{status:503});
