@@ -9,7 +9,8 @@ export async function POST(req:Request){
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY,secret=process.env.UNIECO_INTERNAL_FUNCTION_SECRET;
  if(!url||!key||!secret)return privateJson({error:'Unavailable'},503);
  const r=await fetch(url+'/functions/v1/outreach-invitation',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json','x-unieco-internal-secret':secret},body:JSON.stringify({...input,actor:auth.userId,op:'partner'}),signal:AbortSignal.timeout(20000)});
- if(!r.ok)return privateJson({error:'Not confirmed'},r.status);
- const {status}=await r.json();return privateJson({status});
- }catch{return privateJson({error:'Not confirmed'},503);}
+ const result=await r.json().catch(()=>({}));
+ if(!r.ok)return privateJson({error:typeof result.error==='string'?result.error:'Email provider did not accept the message.'},r.status);
+ return privateJson({status:result.status});
+ }catch{return privateJson({error:'Email provider could not be reached. No successful send was confirmed.'},503);}
 }

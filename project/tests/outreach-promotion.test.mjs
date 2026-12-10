@@ -8,7 +8,7 @@ for(const eligible of [false,true])test('partnership send with eligible listing:
  let handler,calls=0;
  const approved={address:'partner@example.invalid',subject:'Campus workshops',body:'May we share your upcoming workshop?'};
  const db={rpc:async(name,args)=>{assert.equal(name,'claim_partner_email');assert.match(args.stop_hash,/^[a-f0-9]{64}$/);return {data:eligible?approved:null};},from:()=>({update:()=>({eq:async()=>({})})})};
- vm.runInNewContext(source,{Deno:{serve:f=>handler=f,env:{get:()=>'mock'}},crypto:webcrypto,TextEncoder,Response,AbortSignal,requireInternalRequest:()=>null,outboundProvidersEnabled:()=>true,createClient:()=>db,fetch:async(_,opts)=>{calls++;const m=JSON.parse(opts.body);assert.deepEqual(m.to,[approved.address]);assert.ok(m.text.startsWith(approved.body));assert.match(m.text,/invite#stop=/);assert.match(m.html,/PARTNERSHIP ENQUIRY/);assert.match(m.html,/Prefer no further email/);return Response.json({id:'mock'});}});
+ vm.runInNewContext(source,{Deno:{serve:f=>handler=f,env:{get:k=>k==='UNIECO_ENABLE_PARTNER_OUTREACH'?'true':'mock'}},crypto:webcrypto,TextEncoder,Response,AbortSignal,requireInternalRequest:()=>null,outboundProvidersEnabled:()=>true,createClient:()=>db,fetch:async(_,opts)=>{calls++;const m=JSON.parse(opts.body);assert.deepEqual(m.to,[approved.address]);assert.ok(m.text.startsWith(approved.body));assert.match(m.text,/invite#stop=/);assert.match(m.html,/PARTNERSHIP ENQUIRY/);assert.match(m.html,/Prefer no further email/);return Response.json({id:'mock'});}});
  const result=await handler(new Request('https://example.invalid',{method:'POST',body:JSON.stringify({op:'partner',val:'https://example.invalid/partners',actor:'test',...approved})}));
  assert.equal(calls,eligible?1:0);assert.equal(result.status,eligible?200:409);if(eligible)assert.equal((await result.json()).status,'Accepted');
 });
@@ -30,3 +30,10 @@ for(const [name,enabled,eligible,expected] of [['disabled',false,true,0],['suppr
  if(expected){assert.deepEqual(sent[0].to,['tester@example.invalid']);assert.match(sent[0].text,/invite#stop=/);assert.match(sent[0].html,/<!doctype html>/i);assert.match(sent[0].html,/Prefer no further email/);assert.equal(saved.state,'Accepted');}else assert.equal(res.status,enabled?200:503);
  });
 }
+test('email setup reports an invalid Resend key without attempting a message',async()=>{
+ let handler,sends=0;
+ const db={from:(table)=>table==='profiles'?{select:()=>({eq:()=>({eq:()=>({eq:()=>({maybeSingle:async()=>({data:{role_id:'role-1'}})})})})})}:{select:()=>({eq:()=>({maybeSingle:async()=>({data:{name:'super_admin'}})})})}};
+ vm.runInNewContext(source,{Deno:{serve:f=>handler=f,env:{get:k=>({RESEND_API_KEY:'mock-invalid',UNIECO_ENABLE_PROMOTIONS:'false',UNIECO_ENABLE_PARTNER_OUTREACH:'false'}[k]??undefined)}},crypto:webcrypto,TextEncoder,Response,AbortSignal,requireInternalRequest:()=>null,createClient:()=>db,fetch:async url=>{if(String(url).endsWith('/domains'))return new Response('{}',{status:400});sends++;return Response.json({id:'unexpected'});}});
+ const res=await handler(new Request('https://example.invalid',{method:'POST',body:JSON.stringify({op:'email-status',actor:'123e4567-e89b-12d3-a456-426614174000'})}));
+ const result=await res.json();assert.equal(res.status,200);assert.equal(result.provider,'invalid_key');assert.equal(result.canSendPromotions,false);assert.equal(result.canSendPartnerEnquiries,false);assert.equal(sends,0);
+});
